@@ -19,6 +19,7 @@ import {
   FileHandler,
 } from "../extensions";
 import { cn } from "@/lib/utils";
+import { extractCloudinaryPublicId } from "@/lib/security";
 import { fileToBase64, getOutput, randomId } from "../utils";
 import { useThrottle } from "../hooks/use-throttle";
 import { toast } from "sonner";
@@ -34,7 +35,7 @@ export interface UseMinimalTiptapEditorProps extends UseEditorOptions {
   onBlur?: (content: Content) => void;
 }
 
-const createExtensions = (placeholder: string) => [
+const createExtensions = (placeholder: string, isEditable = true) => [
   StarterKit.configure({
     horizontalRule: false,
     codeBlock: false,
@@ -96,7 +97,14 @@ const createExtensions = (placeholder: string) => [
       );
     },
     onImageRemoved: async ({ id, src }) => {
-      const imageId = "posts/" + src.split("/").pop()?.split(".")[0]!;
+      if (!isEditable || typeof src !== "string") {
+        return;
+      }
+
+      const imageId = extractCloudinaryPublicId(src, "posts");
+      if (!imageId) {
+        return;
+      }
 
       const { data: res, error } = await api.cloudinary.delete.post({
         publicId: imageId,
@@ -217,7 +225,7 @@ export const useMinimalTiptapEditor = ({
   );
 
   const editor = useEditor({
-    extensions: createExtensions(placeholder),
+    extensions: createExtensions(placeholder, props.editable ?? true),
     editorProps: {
       attributes: {
         autocomplete: "off",

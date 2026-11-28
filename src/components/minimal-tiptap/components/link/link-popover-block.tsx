@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Separator } from '@/components/ui/separator'
+import { isSafeLinkUrl } from '@/lib/security'
 import { ToolbarButton } from '../toolbar-button'
 import { CopyIcon, ExternalLinkIcon, LinkBreak2Icon } from '@radix-ui/react-icons'
 
@@ -27,7 +28,9 @@ export const LinkPopoverBlock: React.FC<LinkPopoverBlockProps> = ({ url, onClear
   )
 
   const handleOpenLink = React.useCallback(() => {
-    window.open(url, '_blank', 'noopener,noreferrer')
+    if (isSafeLinkUrl(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+    }
   }, [url])
 
   return (

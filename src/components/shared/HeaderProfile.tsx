@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
+import { isSafeAvatarUrl } from "@/lib/security";
 import { siteConfig } from "@/site";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,6 @@ import { toast } from "sonner";
 import { Edit3, Camera, Save, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ADMIN_EMAIL = "hughdev101@gmail.com";
 const DEFAULT_AVATAR = "/assets/images/home-pic.webp";
 
 export default function HeaderProfile() {
@@ -21,10 +21,9 @@ export default function HeaderProfile() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isAdmin =
-    authData?.session &&
-    authData?.user?.email === ADMIN_EMAIL &&
-    authData?.user?.role === "admin";
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   const { data: bioData } = useQuery({
     queryKey: ["bio"],
@@ -135,7 +134,10 @@ export default function HeaderProfile() {
 
   const displayName = bioData?.name ?? siteConfig.name;
   const displayRole = bioData?.role ?? siteConfig.role;
-  const displayAvatar = bioData?.avatar ?? DEFAULT_AVATAR;
+  const displayAvatar =
+    bioData?.avatar && isSafeAvatarUrl(bioData.avatar)
+      ? bioData.avatar
+      : DEFAULT_AVATAR;
 
   if (isEditing) {
     return (

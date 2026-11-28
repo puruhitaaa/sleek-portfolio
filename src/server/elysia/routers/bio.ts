@@ -1,12 +1,15 @@
 import { Elysia, status, t } from "elysia";
 import { eq } from "drizzle-orm";
+import { isSafeAvatarUrl, sanitizeBioHtml } from "@/lib/security";
 import { bio } from "@/server/db/schema";
-import { authPlugin } from "../context";
 import { siteConfig } from "@/site";
+import { authPlugin } from "../context";
 
-const DEFAULT_BIO_CONTENT = siteConfig.bio.paragraphs
-  .map((paragraph) => `<p>${paragraph}</p>`)
-  .join("");
+const DEFAULT_BIO_CONTENT = sanitizeBioHtml(
+  siteConfig.bio.paragraphs
+    .map((paragraph) => `<p>${paragraph}</p>`)
+    .join(""),
+);
 
 export const bioRouter = new Elysia({ prefix: "/bio" })
   .use(authPlugin)
@@ -31,15 +34,24 @@ export const bioRouter = new Elysia({ prefix: "/bio" })
       };
     }
 
-    return existing;
+    return {
+      ...existing,
+      content: sanitizeBioHtml(existing.content),
+    };
   })
   .put(
     "/",
-    async ({ db, user, body }) => {
-      if (!user || user.role !== "admin" || user.email !== "hughdev101@gmail.com") {
-        return status(403, {
-          message: "Forbidden: Only hughdev101@gmail.com is authorized to modify this content",
-        });
+    async ({ db, body }) => {
+      if (body.avatar !== undefined && !isSafeAvatarUrl(body.avatar)) {
+        return status(400, { message: "Invalid avatar URL" });
+      }
+
+      let sanitizedContent: string | undefined;
+      if (body.content !== undefined) {
+        sanitizedContent = sanitizeBioHtml(body.content);
+        if (!sanitizedContent.trim()) {
+          return status(400, { message: "Bio content cannot be empty" });
+        }
       }
 
       const existing = await db
@@ -55,7 +67,9 @@ export const bioRouter = new Elysia({ prefix: "/bio" })
         role: body.role ?? existing?.role ?? siteConfig.role,
         avatar: body.avatar ?? existing?.avatar ?? "/assets/images/home-pic.webp",
         greeting: body.greeting ?? existing?.greeting ?? siteConfig.bio.greeting,
-        content: body.content ?? existing?.content ?? DEFAULT_BIO_CONTENT,
+        content:
+          sanitizedContent ??
+          (existing ? sanitizeBioHtml(existing.content) : DEFAULT_BIO_CONTENT),
         updatedAt: new Date(),
       };
 
@@ -78,13 +92,14 @@ export const bioRouter = new Elysia({ prefix: "/bio" })
       return updated;
     },
     {
-      isAuth: true,
+      isAdmin: true,
+      rateLimit: { key: "bio:update", limit: 20, windowMs: 60_000 },
       body: t.Object({
-        name: t.Optional(t.String({ minLength: 1 })),
-        role: t.Optional(t.String({ minLength: 1 })),
-        avatar: t.Optional(t.String({ minLength: 1 })),
-        greeting: t.Optional(t.String({ minLength: 1 })),
-        content: t.Optional(t.String({ minLength: 1 })),
+        name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
+        role: t.Optional(t.String({ minLength: 1, maxLength: 150 })),
+        avatar: t.Optional(t.String({ minLength: 1, maxLength: 500 })),
+        greeting: t.Optional(t.String({ minLength: 1, maxLength: 150 })),
+        content: t.Optional(t.String({ minLength: 1, maxLength: 20_000 })),
       }),
     },
   );

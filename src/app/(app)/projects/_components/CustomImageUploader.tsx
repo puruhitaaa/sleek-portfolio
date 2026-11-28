@@ -6,6 +6,7 @@ import { TrashIcon } from "lucide-react";
 import { fileToBase64 } from "@/components/minimal-tiptap/utils";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
+import type { AllowedCloudinaryFolder } from "@/lib/security";
 
 interface UploadedImage {
   url: string;
@@ -31,7 +32,10 @@ export default function CustomImageUpload({
   };
 
   const uploadImageMutation = useMutation({
-    mutationFn: async (input: { image: string; folder: string }) => {
+    mutationFn: async (input: {
+      image: string;
+      folder: AllowedCloudinaryFolder;
+    }) => {
       const { data, error } = await api.cloudinary.upload.post(input);
       if (error) {
         throw new Error(

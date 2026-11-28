@@ -1,19 +1,31 @@
 import { Elysia, status, t } from "elysia";
 import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
+import { sanitizePostHtml } from "@/lib/security";
 import { posts } from "@/server/db/schema";
-import { authPlugin } from "../context";
+import { authPlugin, isUserAdmin } from "../context";
 
 export const postsRouter = new Elysia({ prefix: "/posts" })
   .use(authPlugin)
   .get(
     "/",
-    async ({ db, query }) => {
-      const limit = query.limit ? Math.min(Math.max(Number(query.limit), 1), 100) : 10;
+    async ({ db, query, user }) => {
+      const limit = query.limit
+        ? Math.min(Math.max(Number(query.limit), 1), 100)
+        : 10;
       const { cursor, sort = "newest" } = query;
 
+      const canViewUnpublished = isUserAdmin(user);
       const filters = [];
 
+      if (!canViewUnpublished) {
+        filters.push(eq(posts.isPublished, true));
+      }
+
       if (cursor) {
+        const cursorWhere = canViewUnpublished
+          ? eq(posts.id, cursor)
+          : and(eq(posts.id, cursor), eq(posts.isPublished, true));
+
         const cursorPost = await db
           .select({
             id: posts.id,
@@ -21,7 +33,7 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
             isPinned: posts.isPinned,
           })
           .from(posts)
-          .where(eq(posts.id, cursor))
+          .where(cursorWhere)
           .limit(1)
           .then((res) => res[0]);
 
@@ -51,10 +63,7 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
                   eq(posts.isPinned, false),
                   or(
                     gt(posts.createdAt, cCreatedAt),
-                    and(
-                      eq(posts.createdAt, cCreatedAt),
-                      gt(posts.id, cId),
-                    ),
+                    and(eq(posts.createdAt, cCreatedAt), gt(posts.id, cId)),
                   ),
                 );
             filters.push(cursorCondition);
@@ -77,10 +86,7 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
                   eq(posts.isPinned, false),
                   or(
                     lt(posts.createdAt, cCreatedAt),
-                    and(
-                      eq(posts.createdAt, cCreatedAt),
-                      lt(posts.id, cId),
-                    ),
+                    and(eq(posts.createdAt, cCreatedAt), lt(posts.id, cId)),
                   ),
                 );
             filters.push(cursorCondition);
@@ -112,14 +118,18 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     {
       query: t.Object({
         limit: t.Optional(t.Numeric({ default: 10, minimum: 1, maximum: 100 })),
-        cursor: t.Optional(t.String()),
-        sort: t.Optional(t.Union([t.Literal("newest"), t.Literal("oldest")], { default: "newest" })),
+        cursor: t.Optional(t.String({ maxLength: 64 })),
+        sort: t.Optional(
+          t.Union([t.Literal("newest"), t.Literal("oldest")], {
+            default: "newest",
+          }),
+        ),
       }),
     },
   )
   .get(
     "/:id",
-    async ({ db, params }) => {
+    async ({ db, params, user }) => {
       const { id } = params;
 
       const post = await db
@@ -129,7 +139,7 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
         .limit(1)
         .then((res) => res[0]);
 
-      if (!post) {
+      if (!post || (!post.isPublished && !isUserAdmin(user))) {
         return status(404, { message: "Post not found" });
       }
 
@@ -137,18 +147,23 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     },
     {
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
     },
   )
   .post(
     "/",
     async ({ db, body }) => {
+      const sanitizedContent = sanitizePostHtml(body.content);
+      if (!sanitizedContent.trim()) {
+        return status(400, { message: "Content cannot be empty" });
+      }
+
       const [post] = await db
         .insert(posts)
         .values({
           title: body.title,
-          content: body.content,
+          content: sanitizedContent,
           isPublished: true,
         })
         .returning();
@@ -157,9 +172,10 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     },
     {
       isAdmin: true,
+      rateLimit: { key: "posts:mutate", limit: 30, windowMs: 60_000 },
       body: t.Object({
-        title: t.String({ minLength: 1 }),
-        content: t.String({ minLength: 1 }),
+        title: t.String({ minLength: 1, maxLength: 200 }),
+        content: t.String({ minLength: 1, maxLength: 100_000 }),
       }),
     },
   )
@@ -179,10 +195,16 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
         return status(404, { message: "Post not found" });
       }
 
+      const sanitizedContent = sanitizePostHtml(body.content);
+      if (!sanitizedContent.trim()) {
+        return status(400, { message: "Content cannot be empty" });
+      }
+
       const [updatedPost] = await db
         .update(posts)
         .set({
-          ...body,
+          title: body.title,
+          content: sanitizedContent,
           updatedAt: new Date(),
         })
         .where(eq(posts.id, id))
@@ -192,12 +214,13 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     },
     {
       isAdmin: true,
+      rateLimit: { key: "posts:mutate", limit: 30, windowMs: 60_000 },
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
       body: t.Object({
-        title: t.String({ minLength: 1 }),
-        content: t.String({ minLength: 1 }),
+        title: t.String({ minLength: 1, maxLength: 200 }),
+        content: t.String({ minLength: 1, maxLength: 100_000 }),
       }),
     },
   )
@@ -229,8 +252,9 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     },
     {
       isAdmin: true,
+      rateLimit: { key: "posts:mutate", limit: 30, windowMs: 60_000 },
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
     },
   )
@@ -252,8 +276,9 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     },
     {
       isAdmin: true,
+      rateLimit: { key: "posts:mutate", limit: 30, windowMs: 60_000 },
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
     },
   );

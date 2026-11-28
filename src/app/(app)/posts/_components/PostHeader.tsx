@@ -1,6 +1,3 @@
-// @ts-nocheck
-// this file is not checked because for some reason the role field from user session is not recognized as a known type
-
 "use client";
 
 import PostFilters from "./PostFilters";

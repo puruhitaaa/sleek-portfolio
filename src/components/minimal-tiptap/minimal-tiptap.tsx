@@ -76,6 +76,7 @@ export const MinimalTiptapEditor = React.forwardRef<
   ) => {
     const editor = useMinimalTiptapEditor({
       value,
+      editable,
       onUpdate: onChange,
       ...props,
     })

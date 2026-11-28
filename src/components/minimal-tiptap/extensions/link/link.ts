@@ -3,6 +3,7 @@ import TiptapLink from "@tiptap/extension-link"
 import type { EditorView } from "@tiptap/pm/view"
 import { getMarkRange } from "@tiptap/react"
 import { Plugin, TextSelection } from "@tiptap/pm/state"
+import { isSafeLinkUrl } from "@/lib/security"
 
 export const Link = TiptapLink.extend({
   /*
@@ -12,22 +13,32 @@ export const Link = TiptapLink.extend({
   inclusive: false,
 
   /*
-   * Match all <a> elements that have an href attribute, except for:
-   * - <a> elements with a data-type attribute set to button
-   * - <a> elements with an href attribute that contains 'javascript:'
+   * Match <a> elements with an href attribute that passes the safe-URL allowlist.
    */
   parseHTML() {
     return [
       {
-        tag: 'a[href]:not([data-type="button"]):not([href *= "javascript:" i])',
+        tag: 'a[href]:not([data-type="button"])',
+        getAttrs: (element) => {
+          const href =
+            typeof element === "string" ? null : element.getAttribute("href")
+          return href && isSafeLinkUrl(href) ? null : false
+        },
       },
     ]
   },
 
   renderHTML({ HTMLAttributes }) {
+    const attrs = { ...HTMLAttributes }
+    if (typeof attrs.href !== "string" || !isSafeLinkUrl(attrs.href)) {
+      delete attrs.href
+    }
+    if (attrs.target === "_blank") {
+      attrs.rel = "noopener noreferrer"
+    }
     return [
       "a",
-      mergeAttributes(this.options.HTMLAttributes, HTMLAttributes),
+      mergeAttributes(this.options.HTMLAttributes, attrs),
       0,
     ]
   },
@@ -36,8 +47,11 @@ export const Link = TiptapLink.extend({
     return {
       ...this.parent?.(),
       openOnClick: false,
+      protocols: ["http", "https", "mailto", "tel"],
+      validate: (url: string) => isSafeLinkUrl(url),
       HTMLAttributes: {
         class: "link",
+        rel: "noopener noreferrer",
       },
     }
   },

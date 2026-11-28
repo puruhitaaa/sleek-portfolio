@@ -1,5 +1,5 @@
 import { createId } from "@paralleldrive/cuid2";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, lt } from "drizzle-orm";
 
 import { env } from "@/env";
 import { db } from "@/server/db";
@@ -39,7 +39,8 @@ type ProjectRow = {
 };
 
 const SYNC_TIMEOUT_MS = 5_000;
-const OUTBOX_RETRY_LIMIT = 25;
+const OUTBOX_RETRY_LIMIT = 5;
+const MAX_OUTBOX_ATTEMPTS = 10;
 
 function toCvSiteProject(project: ProjectRow): CvSiteSyncProject {
   return {
@@ -99,6 +100,11 @@ export async function syncProjectToCvSite(
     console.warn(
       "cv-site sync partially configured; set both CV_SITE_SYNC_URL and CV_SITE_SYNC_SECRET",
     );
+    return { skipped: true };
+  }
+
+  if (env.NODE_ENV === "production" && !url.startsWith("https://")) {
+    console.error("Refusing cv-site sync over non-HTTPS URL in production");
     return { skipped: true };
   }
 
@@ -166,6 +172,7 @@ export async function retryPendingCvSiteSyncs(): Promise<void> {
   const pending = await db
     .select()
     .from(cvSiteSyncOutbox)
+    .where(lt(cvSiteSyncOutbox.attempts, MAX_OUTBOX_ATTEMPTS))
     .orderBy(asc(cvSiteSyncOutbox.createdAt))
     .limit(OUTBOX_RETRY_LIMIT);
 

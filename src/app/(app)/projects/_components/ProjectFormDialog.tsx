@@ -28,14 +28,20 @@ import { toast } from "sonner";
 import CustomImageUpload from "./CustomImageUploader";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
+import { isSafeHttpUrl } from "@/lib/security";
+
+const safeHttpUrlSchema = z
+  .string()
+  .url("Must be a valid URL")
+  .refine(isSafeHttpUrl, "URL must use http or https protocol");
 
 const formSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
-  image: z.string().url("Must be a valid URL"),
-  websiteLink: z.string().url("Must be a valid URL").nullish(),
-  githubLink: z.string().url("Must be a valid URL").nullish(),
-  youtubeLink: z.string().url("Must be a valid URL").nullish(),
+  name: z.string().min(1, "Name is required").max(150),
+  description: z.string().min(1, "Description is required").max(2000),
+  image: safeHttpUrlSchema,
+  websiteLink: safeHttpUrlSchema.nullish(),
+  githubLink: safeHttpUrlSchema.nullish(),
+  youtubeLink: safeHttpUrlSchema.nullish(),
 });
 
 type FormData = z.infer<typeof formSchema>;
