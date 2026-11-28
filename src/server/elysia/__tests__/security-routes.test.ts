@@ -426,4 +426,82 @@ describe("Elysia security controls", () => {
 
     expect(lastStatus).toBe(429);
   });
+
+  test("list endpoints set cache-control: no-store", async () => {
+    for (const path of ["/api/projects", "/api/posts", "/api/logs"]) {
+      const res = await app.handle(
+        new Request(`https://site.example${path}`, { method: "GET" }),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  test("publish toggle endpoints enforce admin access and update for admins", async () => {
+    currentSession = {
+      session: { id: "s2", userId: "u2" },
+      user: {
+        id: "u2",
+        email: "user@example.com",
+        role: "user",
+        name: "Regular User",
+      },
+    };
+
+    for (const path of [
+      "/api/projects/p1/publish",
+      "/api/posts/p1/publish",
+      "/api/logs/l1/publish",
+    ]) {
+      const forbiddenRes = await app.handle(
+        new Request(`https://site.example${path}`, {
+          method: "PATCH",
+          headers: { Origin: "https://site.example" },
+        }),
+      );
+      expect(forbiddenRes.status).toBe(403);
+    }
+
+    currentSession = {
+      session: { id: "s1", userId: "u1" },
+      user: {
+        id: "u1",
+        email: "admin@example.com",
+        role: "admin",
+        name: "Admin",
+      },
+    };
+    mockDbRows = [
+      {
+        id: "p1",
+        name: "Project",
+        title: "Post/Log",
+        description: "Desc",
+        content: "Body",
+        category: "development",
+        image: "https://res.cloudinary.com/demo/image/upload/v1/projects/a.png",
+        websiteLink: null,
+        githubLink: null,
+        youtubeLink: null,
+        isPinned: true,
+        isPublished: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
+    for (const path of [
+      "/api/projects/p1/publish",
+      "/api/posts/p1/publish",
+      "/api/logs/l1/publish",
+    ]) {
+      const okRes = await app.handle(
+        new Request(`https://site.example${path}`, {
+          method: "PATCH",
+          headers: { Origin: "https://site.example" },
+        }),
+      );
+      expect(okRes.status).toBe(200);
+    }
+  });
 });

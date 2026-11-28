@@ -1,11 +1,12 @@
 import { Elysia, status, t } from "elysia";
-import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createHash } from "crypto";
 import { projects } from "@/server/db/schema";
 import { env } from "@/env";
 import { extractCloudinaryPublicId, isSafeHttpUrl } from "@/lib/security";
 import { syncProjectWithOutbox } from "@/server/cv-site-sync";
 import { authPlugin, isUserAdmin } from "../context";
+import { buildPinnedPagination } from "../utils/pinned-pagination";
 
 interface CloudinaryDeleteResponse {
   result: string;
@@ -36,7 +37,8 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .use(authPlugin)
   .get(
     "/",
-    async ({ db, query, user }) => {
+    async ({ db, query, user, set }) => {
+      set.headers["cache-control"] = "no-store";
       const limit = query.limit
         ? Math.min(Math.max(Number(query.limit), 1), 100)
         : 10;
@@ -49,12 +51,16 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
         filters.push(eq(projects.isPublished, true));
       }
 
+      let cursorProject:
+        | { id: string; createdAt: Date; isPinned: boolean | null }
+        | undefined;
+
       if (cursor) {
         const cursorWhere = canViewUnpublished
           ? eq(projects.id, cursor)
           : and(eq(projects.id, cursor), eq(projects.isPublished, true));
 
-        const cursorProject = await db
+        cursorProject = await db
           .select({
             id: projects.id,
             createdAt: projects.createdAt,
@@ -64,78 +70,21 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
           .where(cursorWhere)
           .limit(1)
           .then((res) => res[0]);
-
-        if (cursorProject) {
-          const {
-            createdAt: cCreatedAt,
-            isPinned: cPinned,
-            id: cId,
-          } = cursorProject;
-
-          if (sort === "oldest") {
-            const cursorCondition = cPinned
-              ? or(
-                  and(
-                    eq(projects.isPinned, true),
-                    or(
-                      gt(projects.createdAt, cCreatedAt),
-                      and(
-                        eq(projects.createdAt, cCreatedAt),
-                        gt(projects.id, cId),
-                      ),
-                    ),
-                  ),
-                  eq(projects.isPinned, false),
-                )
-              : and(
-                  eq(projects.isPinned, false),
-                  or(
-                    gt(projects.createdAt, cCreatedAt),
-                    and(
-                      eq(projects.createdAt, cCreatedAt),
-                      gt(projects.id, cId),
-                    ),
-                  ),
-                );
-            filters.push(cursorCondition);
-          } else {
-            const cursorCondition = cPinned
-              ? or(
-                  and(
-                    eq(projects.isPinned, true),
-                    or(
-                      lt(projects.createdAt, cCreatedAt),
-                      and(
-                        eq(projects.createdAt, cCreatedAt),
-                        lt(projects.id, cId),
-                      ),
-                    ),
-                  ),
-                  eq(projects.isPinned, false),
-                )
-              : and(
-                  eq(projects.isPinned, false),
-                  or(
-                    lt(projects.createdAt, cCreatedAt),
-                    and(
-                      eq(projects.createdAt, cCreatedAt),
-                      lt(projects.id, cId),
-                    ),
-                  ),
-                );
-            filters.push(cursorCondition);
-          }
-        }
       }
 
-      const sortOrder =
-        sort === "oldest"
-          ? [desc(projects.isPinned), asc(projects.createdAt), asc(projects.id)]
-          : [
-              desc(projects.isPinned),
-              desc(projects.createdAt),
-              desc(projects.id),
-            ];
+      const { sortOrder, cursorCondition } = buildPinnedPagination(
+        {
+          id: projects.id,
+          createdAt: projects.createdAt,
+          isPinned: projects.isPinned,
+        },
+        sort,
+        cursorProject,
+      );
+
+      if (cursorCondition) {
+        filters.push(cursorCondition);
+      }
 
       const items = await db
         .select()
@@ -276,6 +225,44 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
         .update(projects)
         .set({
           isPinned: !project.isPinned,
+          updatedAt: new Date(),
+        })
+        .where(eq(projects.id, id))
+        .returning();
+
+      if (updatedProject) {
+        await syncProjectWithOutbox("upsert", updatedProject);
+      }
+
+      return updatedProject;
+    },
+    {
+      isAdmin: true,
+      rateLimit: { key: "projects:mutate", limit: 30, windowMs: 60_000 },
+      params: t.Object({
+        id: t.String({ minLength: 1, maxLength: 64 }),
+      }),
+    },
+  )
+  .patch(
+    "/:id/publish",
+    async ({ db, params }) => {
+      const { id } = params;
+
+      const project = await db
+        .select({ isPublished: projects.isPublished })
+        .from(projects)
+        .where(eq(projects.id, id))
+        .then((res) => res[0]);
+
+      if (!project) {
+        return status(404, { message: "Project not found" });
+      }
+
+      const [updatedProject] = await db
+        .update(projects)
+        .set({
+          isPublished: !project.isPublished,
           updatedAt: new Date(),
         })
         .where(eq(projects.id, id))

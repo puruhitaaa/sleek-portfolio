@@ -30,6 +30,7 @@ export default function PostList() {
       },
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (lastPage) => lastPage?.nextCursor ?? undefined,
+      staleTime: 0,
     });
 
   useEffect(() => {

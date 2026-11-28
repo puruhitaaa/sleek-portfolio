@@ -7,7 +7,8 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
   .use(authPlugin)
   .get(
     "/",
-    async ({ db, query, user }) => {
+    async ({ db, query, user, set }) => {
+      set.headers["cache-control"] = "no-store";
       const limit = query.limit
         ? Math.min(Math.max(Number(query.limit), 1), 100)
         : 6;
@@ -166,6 +167,40 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
         title: t.String({ minLength: 1, maxLength: 200 }),
         content: t.String({ minLength: 1, maxLength: 10_000 }),
         category: t.String({ minLength: 1, maxLength: 50 }),
+      }),
+    },
+  )
+  .patch(
+    "/:id/publish",
+    async ({ db, params }) => {
+      const { id } = params;
+
+      const log = await db
+        .select({ isPublished: logs.isPublished })
+        .from(logs)
+        .where(eq(logs.id, id))
+        .then((res) => res[0]);
+
+      if (!log) {
+        return status(404, { message: "Log not found" });
+      }
+
+      const [updatedLog] = await db
+        .update(logs)
+        .set({
+          isPublished: !log.isPublished,
+          updatedAt: new Date(),
+        })
+        .where(eq(logs.id, id))
+        .returning();
+
+      return updatedLog;
+    },
+    {
+      isAdmin: true,
+      rateLimit: { key: "logs:mutate", limit: 30, windowMs: 60_000 },
+      params: t.Object({
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
     },
   )

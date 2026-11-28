@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Pencil, Pin, Trash } from "lucide-react";
+import { Eye, EyeOff, MoreHorizontal, Pencil, Pin, Trash } from "lucide-react";
 import { toast } from "sonner";
 import ProjectFormDialog from "./ProjectFormDialog";
 import { useSession } from "@/lib/auth-client";
@@ -40,6 +40,7 @@ export function ProjectItem(project: ProjectItemProps) {
     youtubeLink,
     createdAt,
     isPinned,
+    isPublished,
   } = project;
   const queryClient = useQueryClient();
 
@@ -112,6 +113,48 @@ export function ProjectItem(project: ProjectItemProps) {
     await togglePinMutation.mutateAsync({ id: project.id });
   };
 
+  const togglePublishMutation = useMutation({
+    mutationFn: async (input: { id: string }) => {
+      const { data, error } = await api
+        .projects({ id: input.id })
+        .publish.patch();
+      if (error) {
+        throw new Error(
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
+            ? String(error.value.message)
+            : "Failed to toggle publish status",
+        );
+      }
+      return data;
+    },
+    onMutate: () => {
+      const toastLoading = toast.loading(
+        `${isPublished ? "Unpublishing" : "Publishing"} project...`,
+      );
+      return { toastLoading };
+    },
+    onSuccess: (_, __, context) => {
+      toast.dismiss(context?.toastLoading);
+      toast.success(
+        `Project ${isPublished ? "unpublished" : "published"} successfully`,
+      );
+
+      queryClient.invalidateQueries({ queryKey: ["projects", "list"] });
+    },
+    onError: (_, __, context) => {
+      toast.dismiss(context?.toastLoading);
+      toast.error(
+        `Failed to ${isPublished ? "unpublish" : "publish"} project`,
+      );
+    },
+  });
+
+  const handleTogglePublish = async () => {
+    await togglePublishMutation.mutateAsync({ id: project.id });
+  };
+
   return (
     <Card className="group rounded-lg border-stone-800/90 bg-stone-900/80">
       <CardHeader className="space-y-2">
@@ -122,6 +165,11 @@ export function ProjectItem(project: ProjectItemProps) {
             </h3>
             {isPinned && (
               <Pin className="h-4 w-4 fill-yellow-500 text-yellow-500" />
+            )}
+            {isAdmin && !isPublished && (
+              <span className="rounded bg-stone-800 px-1.5 py-0.5 text-xs text-zinc-400">
+                Unpublished
+              </span>
             )}
           </div>
           <div
@@ -159,6 +207,25 @@ export function ProjectItem(project: ProjectItemProps) {
                       />
                       <span className="col-span-2 text-zinc-100 dark:text-foreground">
                         {isPinned ? "Unpin" : "Pin"}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className={cn(
+                        "grid w-full grid-cols-3 text-foreground text-zinc-400 hover:text-zinc-100",
+                        isPublished
+                          ? "bg-stone-700 hover:bg-stone-600"
+                          : "bg-green-700 hover:bg-green-500",
+                      )}
+                      onClick={handleTogglePublish}
+                    >
+                      {isPublished ? (
+                        <EyeOff className="h-4 w-4 text-zinc-100 dark:text-foreground" />
+                      ) : (
+                        <Eye className="h-4 w-4 text-zinc-100 dark:text-foreground" />
+                      )}
+                      <span className="col-span-2 text-zinc-100 dark:text-foreground">
+                        {isPublished ? "Unpublish" : "Publish"}
                       </span>
                     </Button>
                     <ProjectFormDialog
