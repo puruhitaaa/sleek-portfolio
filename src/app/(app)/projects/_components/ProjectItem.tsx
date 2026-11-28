@@ -14,6 +14,7 @@ import ProjectFormDialog from "./ProjectFormDialog";
 import { useSession } from "@/lib/auth-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
+import { isSafeHttpUrl } from "@/lib/security";
 
 interface ProjectItemProps {
   id: string;
@@ -43,12 +44,11 @@ export function ProjectItem(project: ProjectItemProps) {
   const queryClient = useQueryClient();
 
   const { data: authData } = useSession();
+  const isAdmin = Boolean(authData?.session && authData?.user?.role === "admin");
 
   const deleteMutation = useMutation({
-    mutationFn: async (input: { id: string; imageUrl: string }) => {
-      const { data, error } = await api.projects({ id: input.id }).delete({
-        imageUrl: input.imageUrl,
-      });
+    mutationFn: async (input: { id: string }) => {
+      const { data, error } = await api.projects({ id: input.id }).delete();
       if (error) {
         throw new Error(
           typeof error.value === "object" && error.value && "message" in error.value
@@ -105,7 +105,7 @@ export function ProjectItem(project: ProjectItemProps) {
   });
 
   const handleDeleteProject = async () => {
-    await deleteMutation.mutateAsync({ id: project.id, imageUrl: image });
+    await deleteMutation.mutateAsync({ id: project.id });
   };
 
   const handleTogglePin = async () => {
@@ -126,13 +126,13 @@ export function ProjectItem(project: ProjectItemProps) {
           </div>
           <div
             className={cn({
-              "flex items-center gap-3": authData?.session,
+              "flex items-center gap-3": isAdmin,
             })}
           >
             <time className="text-sm text-zinc-400 dark:text-zinc-500">
               {format(createdAt, "MMM d, yyyy")}
             </time>
-            {authData?.session ? (
+            {isAdmin ? (
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -202,7 +202,7 @@ export function ProjectItem(project: ProjectItemProps) {
           {description}
         </p>
         <div className="flex gap-4">
-          {websiteLink ? (
+          {websiteLink && isSafeHttpUrl(websiteLink) ? (
             <a
               href={websiteLink}
               target="_blank"
@@ -212,7 +212,7 @@ export function ProjectItem(project: ProjectItemProps) {
               Website
             </a>
           ) : null}
-          {githubLink ? (
+          {githubLink && isSafeHttpUrl(githubLink) ? (
             <a
               href={githubLink}
               target="_blank"
@@ -222,7 +222,7 @@ export function ProjectItem(project: ProjectItemProps) {
               GitHub
             </a>
           ) : null}
-          {youtubeLink ? (
+          {youtubeLink && isSafeHttpUrl(youtubeLink) ? (
             <a
               href={youtubeLink}
               target="_blank"

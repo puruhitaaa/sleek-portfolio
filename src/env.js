@@ -11,11 +11,27 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    CLOUDINARY_API_SECRET: z.string(),
-    BETTER_AUTH_SECRET: z.string(),
-    // UPSTASH_REDIS_REST_TOKEN: z.string(),
-    GOOGLE_CLIENT_SECRET: z.string(),
-    CV_SITE_SYNC_URL: z.string().url().optional(),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1),
+    CLOUDINARY_API_KEY: z.string().min(1),
+    CLOUDINARY_API_SECRET: z.string().min(1),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    GOOGLE_CLIENT_ID: z.string().min(1),
+    GOOGLE_CLIENT_SECRET: z.string().min(1),
+    LASTFM_API_KEY: z.string().min(1),
+    LASTFM_USERNAME: z.string().min(1),
+    UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    ADMIN_EMAIL: z.string().email().optional(),
+    CORS_ALLOWED_ORIGINS: z.string().optional(),
+    CV_SITE_SYNC_URL: z
+      .string()
+      .url()
+      .refine(
+        (url) =>
+          process.env.NODE_ENV !== "production" || url.startsWith("https://"),
+        "CV_SITE_SYNC_URL must use HTTPS in production",
+      )
+      .optional(),
     CV_SITE_SYNC_SECRET: z.string().min(1).optional(),
   },
 
@@ -25,17 +41,15 @@ export const env = createEnv({
    * `NEXT_PUBLIC_`.
    */
   client: {
-    // NEXT_PUBLIC_CLIENTVAR: z.string(),
-    NEXT_PUBLIC_CLOUDINARY_API_KEY: z.string(),
-    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string(),
-    // NEXT_PUBLIC_UPSTASH_REDIS_REST_URL: z.string(),
-    NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string(),
-    NEXT_PUBLIC_LASTFM_API_KEY: z.string(),
-    NEXT_PUBLIC_LASTFM_USERNAME: z.string(),
     NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT: z.string().url(),
     NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION: z.string().url(),
     NEXT_PUBLIC_BETTER_AUTH_URL_DEVELOPMENT: z.string().url(),
     NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION: z.string().url(),
+    NEXT_PUBLIC_RESUME_URL: z
+      .string()
+      .url()
+      .refine((url) => /^https?:\/\//.test(url), "Must be an HTTP(S) URL")
+      .optional(),
   },
 
   /**
@@ -43,30 +57,31 @@ export const env = createEnv({
    * middlewares) or client-side so we need to destruct manually.
    */
   runtimeEnv: {
+    DATABASE_URL: process.env.DATABASE_URL,
+    NODE_ENV: process.env.NODE_ENV,
+    CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+    CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+    CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    LASTFM_API_KEY: process.env.LASTFM_API_KEY,
+    LASTFM_USERNAME: process.env.LASTFM_USERNAME,
+    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
+    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
+    CV_SITE_SYNC_URL: process.env.CV_SITE_SYNC_URL,
+    CV_SITE_SYNC_SECRET: process.env.CV_SITE_SYNC_SECRET,
     NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT:
       process.env.NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT,
     NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION:
       process.env.NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION,
-    DATABASE_URL: process.env.DATABASE_URL,
-    NODE_ENV: process.env.NODE_ENV,
-    CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
-    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
-    NEXT_PUBLIC_CLOUDINARY_API_KEY: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:
-      process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-    // NEXT_PUBLIC_UPSTASH_REDIS_REST_URL:
-    //   process.env.NEXT_PUBLIC_UPSTASH_REDIS_REST_URL,
-    // UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
-    CV_SITE_SYNC_URL: process.env.CV_SITE_SYNC_URL,
-    CV_SITE_SYNC_SECRET: process.env.CV_SITE_SYNC_SECRET,
-    NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-    NEXT_PUBLIC_LASTFM_API_KEY: process.env.NEXT_PUBLIC_LASTFM_API_KEY,
-    NEXT_PUBLIC_LASTFM_USERNAME: process.env.NEXT_PUBLIC_LASTFM_USERNAME,
     NEXT_PUBLIC_BETTER_AUTH_URL_DEVELOPMENT:
       process.env.NEXT_PUBLIC_BETTER_AUTH_URL_DEVELOPMENT,
     NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION:
       process.env.NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION,
+    NEXT_PUBLIC_RESUME_URL: process.env.NEXT_PUBLIC_RESUME_URL,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

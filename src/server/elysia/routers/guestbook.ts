@@ -1,14 +1,46 @@
 import { Elysia, status, t } from "elysia";
 import { and, desc, eq, lt, or } from "drizzle-orm";
 import { comments, users } from "@/server/db/schema";
-import { authPlugin } from "../context";
+import { authPlugin, isUserAdmin } from "../context";
+
+const PROFANITY_TIMEOUT_MS = 3_000;
+
+async function checkProfanity(
+  content: string,
+): Promise<{ ok: true; isProfanity: boolean } | { ok: false }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PROFANITY_TIMEOUT_MS);
+
+  try {
+    const response = await fetch("https://vector.profanity.dev", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: content }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return { ok: false };
+    }
+
+    const data = (await response.json()) as { isProfanity?: boolean };
+    return { ok: true, isProfanity: Boolean(data.isProfanity) };
+  } catch (error) {
+    console.error("Profanity check failed:", error);
+    return { ok: false };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
   .use(authPlugin)
   .get(
     "/",
     async ({ db, query }) => {
-      const limit = query.limit ? Math.min(Math.max(Number(query.limit), 1), 100) : 10;
+      const limit = query.limit
+        ? Math.min(Math.max(Number(query.limit), 1), 100)
+        : 10;
       const cursor = query.cursor;
 
       const filters = [];
@@ -64,7 +96,7 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     {
       query: t.Object({
         limit: t.Optional(t.Numeric({ default: 10, minimum: 1, maximum: 100 })),
-        cursor: t.Optional(t.String()),
+        cursor: t.Optional(t.String({ maxLength: 64 })),
       }),
     },
   )
@@ -73,19 +105,13 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     async ({ db, user, body }) => {
       const { content } = body;
 
-      const res: {
-        isProfanity: boolean;
-        score: number;
-        flaggedFor?: string[];
-      } = await (
-        await fetch("https://vector.profanity.dev", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: content }),
-        })
-      ).json();
-
-      if (res.isProfanity) {
+      const profanity = await checkProfanity(content);
+      if (!profanity.ok) {
+        return status(503, {
+          message: "Unable to verify message right now. Please try again.",
+        });
+      }
+      if (profanity.isProfanity) {
         return status(400, { message: "Message contains profanity!" });
       }
 
@@ -101,8 +127,9 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     },
     {
       isAuth: true,
+      rateLimit: { key: "guestbook:create", limit: 5, windowMs: 60_000 },
       body: t.Object({
-        content: t.String({ minLength: 1 }),
+        content: t.String({ minLength: 1, maxLength: 1000 }),
       }),
     },
   )
@@ -111,22 +138,6 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     async ({ db, user, params, body }) => {
       const { id } = params;
       const { content } = body;
-
-      const res: {
-        isProfanity: boolean;
-        score: number;
-        flaggedFor?: string[];
-      } = await (
-        await fetch("https://vector.profanity.dev", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: content }),
-        })
-      ).json();
-
-      if (res.isProfanity) {
-        return status(400, { message: "Message contains profanity!" });
-      }
 
       const comment = await db
         .select()
@@ -140,7 +151,19 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
       }
 
       if (comment.userId !== user!.id) {
-        return status(403, { message: "Forbidden: You are not the author of this comment" });
+        return status(403, {
+          message: "Forbidden: You are not the author of this comment",
+        });
+      }
+
+      const profanity = await checkProfanity(content);
+      if (!profanity.ok) {
+        return status(503, {
+          message: "Unable to verify message right now. Please try again.",
+        });
+      }
+      if (profanity.isProfanity) {
+        return status(400, { message: "Message contains profanity!" });
       }
 
       const [updatedComment] = await db
@@ -153,11 +176,12 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     },
     {
       isAuth: true,
+      rateLimit: { key: "guestbook:update", limit: 10, windowMs: 60_000 },
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
       body: t.Object({
-        content: t.String({ minLength: 1 }),
+        content: t.String({ minLength: 1, maxLength: 1000 }),
       }),
     },
   )
@@ -177,8 +201,10 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
         return status(404, { message: "Comment not found" });
       }
 
-      if (comment.userId !== user!.id) {
-        return status(403, { message: "Forbidden: You are not the author of this comment" });
+      if (comment.userId !== user!.id && !isUserAdmin(user)) {
+        return status(403, {
+          message: "Forbidden: You are not authorized to delete this comment",
+        });
       }
 
       await db.delete(comments).where(eq(comments.id, id));
@@ -187,8 +213,9 @@ export const guestbookRouter = new Elysia({ prefix: "/guestbook" })
     },
     {
       isAuth: true,
+      rateLimit: { key: "guestbook:delete", limit: 20, windowMs: 60_000 },
       params: t.Object({
-        id: t.String(),
+        id: t.String({ minLength: 1, maxLength: 64 }),
       }),
     },
   );

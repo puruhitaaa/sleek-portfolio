@@ -4,6 +4,8 @@ import type { Editor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react'
 import { LinkEditBlock } from '../link/link-edit-block'
 import { LinkPopoverBlock } from '../link/link-popover-block'
+import { isSafeLinkUrl } from '@/lib/security'
+import { toast } from 'sonner'
 
 interface LinkBubbleMenuProps {
   editor: Editor
@@ -54,6 +56,11 @@ export const LinkBubbleMenu: React.FC<LinkBubbleMenuProps> = ({ editor }) => {
 
   const onSetLink = React.useCallback(
     (url: string, text?: string, openInNewTab?: boolean) => {
+      if (!isSafeLinkUrl(url)) {
+        toast.error('Invalid or unsafe link URL')
+        return
+      }
+
       editor
         .chain()
         .focus()

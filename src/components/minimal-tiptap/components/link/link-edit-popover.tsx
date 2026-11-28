@@ -6,6 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Link2Icon } from '@radix-ui/react-icons'
 import { ToolbarButton } from '../toolbar-button'
 import { LinkEditBlock } from './link-edit-block'
+import { isSafeLinkUrl } from '@/lib/security'
+import { toast } from 'sonner'
 
 interface LinkEditPopoverProps extends VariantProps<typeof toggleVariants> {
   editor: Editor
@@ -19,6 +21,11 @@ const LinkEditPopover = ({ editor, size, variant }: LinkEditPopoverProps) => {
 
   const onSetLink = React.useCallback(
     (url: string, text?: string, openInNewTab?: boolean) => {
+      if (!isSafeLinkUrl(url)) {
+        toast.error('Invalid or unsafe link URL')
+        return
+      }
+
       editor
         .chain()
         .focus()

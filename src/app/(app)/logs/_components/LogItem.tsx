@@ -33,6 +33,7 @@ export function LogItem({ log }: LogItemProps) {
   const queryClient = useQueryClient();
 
   const { data: authData } = useSession();
+  const isAdmin = Boolean(authData?.session && authData?.user?.role === "admin");
 
   const deleteMutation = useMutation({
     mutationFn: async (input: { id: string }) => {
@@ -75,13 +76,13 @@ export function LogItem({ log }: LogItemProps) {
           </span>
           <div
             className={cn({
-              "flex items-center gap-3": authData?.session,
+              "flex items-center gap-3": isAdmin,
             })}
           >
             <time className="text-sm text-zinc-400 dark:text-zinc-500">
               {format(createdAt, "MMM d, yyyy")}
             </time>
-            {authData?.session ? (
+            {isAdmin ? (
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8">

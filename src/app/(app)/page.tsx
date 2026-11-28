@@ -1,4 +1,5 @@
 import SpotifyWidget from "@/components/widgets/SpotifyWidget";
+import { sanitizeBioHtml } from "@/lib/security";
 import { siteConfig } from "@/site";
 import BioSection from "./_components/BioSection";
 import { db } from "@/server/db";
@@ -8,13 +9,17 @@ import { eq } from "drizzle-orm";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const initialBio = await db
+  const rawBio = await db
     .select()
     .from(bio)
     .where(eq(bio.id, "default"))
     .limit(1)
     .then((res) => res[0])
     .catch(() => undefined);
+
+  const initialBio = rawBio
+    ? { ...rawBio, content: sanitizeBioHtml(rawBio.content) }
+    : undefined;
 
   return (
     <div className="space-y-8">

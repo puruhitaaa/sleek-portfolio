@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { isSafeHttpUrl } from "@/lib/security";
 import { siteConfig } from "@/site";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,6 +27,8 @@ function Header() {
   const isActive = (path: string) => pathname === path;
 
   const { data: authData } = useSession();
+
+  const resumeUrl = process.env.NEXT_PUBLIC_RESUME_URL;
 
   const handleLogin = async () => {
     await signIn.social({ provider: "google", callbackURL: pathname });
@@ -65,16 +68,18 @@ function Header() {
                 )}
               </li>
             ))}
-            <li className="relative px-4 py-2 duration-300 ease-in">
-              <Link
-                className="relative z-10 whitespace-nowrap text-zinc-400 hover:text-zinc-100"
-                href={`${process.env.NEXT_PUBLIC_RESUME_URL}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Resume
-              </Link>
-            </li>
+            {resumeUrl && isSafeHttpUrl(resumeUrl) && (
+              <li className="relative px-4 py-2 duration-300 ease-in">
+                <Link
+                  className="relative z-10 whitespace-nowrap text-zinc-400 hover:text-zinc-100"
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Resume
+                </Link>
+              </li>
+            )}
           </ul>
           <div className="ml-4 flex items-center gap-2">
             <ModeToggle />

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
+import { sanitizeBioHtml } from "@/lib/security";
 import { siteConfig } from "@/site";
 import { toast } from "sonner";
 import { Eye, Edit3, Save, X, Loader2 } from "lucide-react";
@@ -32,16 +33,13 @@ const DEFAULT_BIO_CONTENT = siteConfig.bio.paragraphs
   .map((p) => `<p>${p}</p>`)
   .join("");
 
-const ADMIN_EMAIL = "hughdev101@gmail.com";
-
 export default function BioSection({ initialData }: BioSectionProps) {
   const { data: authData } = useSession();
   const queryClient = useQueryClient();
 
-  const isAdmin =
-    authData?.session &&
-    authData?.user?.email === ADMIN_EMAIL &&
-    authData?.user?.role === "admin";
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   const { data: bioData, isLoading } = useQuery({
     queryKey: ["bio"],
@@ -138,7 +136,7 @@ export default function BioSection({ initialData }: BioSectionProps) {
           </span>
         )}
 
-        {/* Toggle between Render and WYSIWYG Editor (Visible exclusively for hughdev101@gmail.com) */}
+        {/* Toggle between Render and WYSIWYG Editor (Admin only) */}
         {isAdmin && (
           <div className="flex items-center gap-2">
             <ToggleGroup
@@ -191,7 +189,9 @@ export default function BioSection({ initialData }: BioSectionProps) {
             <div
               className="space-y-4 text-justify text-zinc-600 dark:text-zinc-400 [&_p]:leading-relaxed [&_p]:text-zinc-600 dark:[&_p]:text-zinc-400 [&_a]:text-zinc-900 dark:[&_a]:text-zinc-100 [&_a]:underline"
               dangerouslySetInnerHTML={{
-                __html: bioData?.content || DEFAULT_BIO_CONTENT,
+                __html: sanitizeBioHtml(
+                  bioData?.content || DEFAULT_BIO_CONTENT,
+                ),
               }}
             />
           )}

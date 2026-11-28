@@ -32,12 +32,21 @@ if [ "$(docker ps -q -a -f name=$DB_CONTAINER_NAME)" ]; then
   exit 0
 fi
 
-# import env variables from .env
-set -a
-source .env
+if [ ! -f .env ]; then
+  echo ".env file not found. Copy .env.example to .env and set DATABASE_URL first."
+  exit 1
+fi
+
+DATABASE_URL=$(grep -E '^DATABASE_URL=' .env | tail -n 1 | cut -d '=' -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//')
+
+if [ -z "$DATABASE_URL" ]; then
+  echo "DATABASE_URL is not set in .env"
+  exit 1
+fi
 
 DB_PASSWORD=$(echo "$DATABASE_URL" | awk -F':' '{print $3}' | awk -F'@' '{print $1}')
-DB_PORT=$(echo "$DATABASE_URL" | awk -F':' '{print $4}' | awk -F'\/' '{print $1}')
+DB_PORT=$(echo "$DATABASE_URL" | awk -F':' '{print $4}' | awk -F'/' '{print $1}')
+DB_PORT=${DB_PORT:-5432}
 
 if [ "$DB_PASSWORD" = "password" ]; then
   echo "You are using the default database password"
@@ -52,9 +61,9 @@ if [ "$DB_PASSWORD" = "password" ]; then
 fi
 
 docker run -d \
-  --name $DB_CONTAINER_NAME \
+  --name "$DB_CONTAINER_NAME" \
   -e POSTGRES_USER="postgres" \
   -e POSTGRES_PASSWORD="$DB_PASSWORD" \
   -e POSTGRES_DB=modern-portfolio \
-  -p "$DB_PORT":5432 \
-  docker.io/postgres && echo "Database container '$DB_CONTAINER_NAME' was successfully created"
+  -p "127.0.0.1:$DB_PORT":5432 \
+  docker.io/postgres:16-alpine && echo "Database container '$DB_CONTAINER_NAME' was successfully created"
