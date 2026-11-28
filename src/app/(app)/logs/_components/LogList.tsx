@@ -7,23 +7,35 @@ import { useQueryState } from "nuqs";
 import { LoadSkeleton } from "./LoadSkeleton";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
+import { useSession } from "@/lib/auth-client";
 
 function LogList() {
   const { ref, inView } = useInView();
   const [category] = useQueryState("category");
   const [sort] = useQueryState("sort");
+  const { data: authData } = useSession();
+  const isAdmin = Boolean(authData?.session && authData?.user?.role === "admin");
 
   const currentSort = (sort === "oldest" ? "oldest" : "newest") as "newest" | "oldest";
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } =
     useInfiniteQuery({
-      queryKey: ["logs", "list", { category: category ?? undefined, sort: currentSort }],
+      queryKey: [
+        "logs",
+        "list",
+        {
+          category: category ?? undefined,
+          sort: currentSort,
+          published: isAdmin ? "all" : "published",
+        },
+      ],
       queryFn: async ({ pageParam }) => {
         const { data, error } = await api.logs.get({
           query: {
             limit: 10,
             cursor: pageParam,
             category: category ?? undefined,
+            published: isAdmin ? "all" : "published",
             sort: currentSort,
           },
         });
@@ -32,6 +44,7 @@ function LogList() {
       },
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (lastPage) => lastPage?.nextCursor ?? undefined,
+      staleTime: 0,
     });
 
   useEffect(() => {

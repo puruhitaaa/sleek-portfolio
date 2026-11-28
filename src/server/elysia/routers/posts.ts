@@ -1,14 +1,16 @@
 import { Elysia, status, t } from "elysia";
-import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { sanitizePostHtml } from "@/lib/security";
 import { posts } from "@/server/db/schema";
 import { authPlugin, isUserAdmin } from "../context";
+import { buildPinnedPagination } from "../utils/pinned-pagination";
 
 export const postsRouter = new Elysia({ prefix: "/posts" })
   .use(authPlugin)
   .get(
     "/",
-    async ({ db, query, user }) => {
+    async ({ db, query, user, set }) => {
+      set.headers["cache-control"] = "no-store";
       const limit = query.limit
         ? Math.min(Math.max(Number(query.limit), 1), 100)
         : 10;
@@ -21,12 +23,16 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
         filters.push(eq(posts.isPublished, true));
       }
 
+      let cursorPost:
+        | { id: string; createdAt: Date; isPinned: boolean | null }
+        | undefined;
+
       if (cursor) {
         const cursorWhere = canViewUnpublished
           ? eq(posts.id, cursor)
           : and(eq(posts.id, cursor), eq(posts.isPublished, true));
 
-        const cursorPost = await db
+        cursorPost = await db
           .select({
             id: posts.id,
             createdAt: posts.createdAt,
@@ -36,68 +42,21 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
           .where(cursorWhere)
           .limit(1)
           .then((res) => res[0]);
-
-        if (cursorPost) {
-          const {
-            createdAt: cCreatedAt,
-            isPinned: cPinned,
-            id: cId,
-          } = cursorPost;
-
-          if (sort === "oldest") {
-            const cursorCondition = cPinned
-              ? or(
-                  and(
-                    eq(posts.isPinned, true),
-                    or(
-                      gt(posts.createdAt, cCreatedAt),
-                      and(
-                        eq(posts.createdAt, cCreatedAt),
-                        gt(posts.id, cId),
-                      ),
-                    ),
-                  ),
-                  eq(posts.isPinned, false),
-                )
-              : and(
-                  eq(posts.isPinned, false),
-                  or(
-                    gt(posts.createdAt, cCreatedAt),
-                    and(eq(posts.createdAt, cCreatedAt), gt(posts.id, cId)),
-                  ),
-                );
-            filters.push(cursorCondition);
-          } else {
-            const cursorCondition = cPinned
-              ? or(
-                  and(
-                    eq(posts.isPinned, true),
-                    or(
-                      lt(posts.createdAt, cCreatedAt),
-                      and(
-                        eq(posts.createdAt, cCreatedAt),
-                        lt(posts.id, cId),
-                      ),
-                    ),
-                  ),
-                  eq(posts.isPinned, false),
-                )
-              : and(
-                  eq(posts.isPinned, false),
-                  or(
-                    lt(posts.createdAt, cCreatedAt),
-                    and(eq(posts.createdAt, cCreatedAt), lt(posts.id, cId)),
-                  ),
-                );
-            filters.push(cursorCondition);
-          }
-        }
       }
 
-      const sortOrder =
-        sort === "oldest"
-          ? [desc(posts.isPinned), asc(posts.createdAt), asc(posts.id)]
-          : [desc(posts.isPinned), desc(posts.createdAt), desc(posts.id)];
+      const { sortOrder, cursorCondition } = buildPinnedPagination(
+        {
+          id: posts.id,
+          createdAt: posts.createdAt,
+          isPinned: posts.isPinned,
+        },
+        sort,
+        cursorPost,
+      );
+
+      if (cursorCondition) {
+        filters.push(cursorCondition);
+      }
 
       const items = await db
         .select()
@@ -129,7 +88,8 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   )
   .get(
     "/:id",
-    async ({ db, params, user }) => {
+    async ({ db, params, user, set }) => {
+      set.headers["cache-control"] = "no-store";
       const { id } = params;
 
       const post = await db
@@ -243,6 +203,40 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
         .update(posts)
         .set({
           isPinned: !post.isPinned,
+          updatedAt: new Date(),
+        })
+        .where(eq(posts.id, id))
+        .returning();
+
+      return updatedPost;
+    },
+    {
+      isAdmin: true,
+      rateLimit: { key: "posts:mutate", limit: 30, windowMs: 60_000 },
+      params: t.Object({
+        id: t.String({ minLength: 1, maxLength: 64 }),
+      }),
+    },
+  )
+  .patch(
+    "/:id/publish",
+    async ({ db, params }) => {
+      const { id } = params;
+
+      const post = await db
+        .select({ isPublished: posts.isPublished })
+        .from(posts)
+        .where(eq(posts.id, id))
+        .then((res) => res[0]);
+
+      if (!post) {
+        return status(404, { message: "Post not found" });
+      }
+
+      const [updatedPost] = await db
+        .update(posts)
+        .set({
+          isPublished: !post.isPublished,
           updatedAt: new Date(),
         })
         .where(eq(posts.id, id))
