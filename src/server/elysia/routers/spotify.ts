@@ -12,26 +12,45 @@ interface NowPlayingPayload {
 }
 
 const CACHE_TTL_MS = 15_000;
-const FETCH_TIMEOUT_MS = 4_000;
+const FETCH_TIMEOUT_MS = 6_000;
 
 let cachedPayload: { data: NowPlayingPayload; expiresAt: number } | null = null;
 let inFlightFetch: Promise<NowPlayingPayload> | null = null;
 
+export function resetSpotifyCache() {
+  cachedPayload = null;
+  inFlightFetch = null;
+}
+
 async function fetchNowPlaying(): Promise<NowPlayingPayload> {
+  const username = env.LASTFM_USERNAME?.trim();
+  const apiKey = env.LASTFM_API_KEY?.trim();
+
+  if (!username || !apiKey) {
+    throw new Error(
+      "Last.fm credentials are missing (LASTFM_USERNAME / LASTFM_API_KEY)",
+    );
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const resp = await fetch(
-      `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(env.LASTFM_USERNAME)}&api_key=${encodeURIComponent(env.LASTFM_API_KEY)}&format=json&limit=2`,
+      `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(username)}&api_key=${encodeURIComponent(apiKey)}&format=json&limit=2`,
       {
         cache: "no-store",
+        headers: {
+          "User-Agent": "sleek-portfolio/1.0 (+https://baiqueee.vercel.app)",
+        },
         signal: controller.signal,
       },
     );
 
     if (!resp.ok) {
-      throw new Error(`Last.fm API error: ${resp.status}`);
+      const errorBody = await resp.text().catch(() => "");
+      const detail = errorBody ? ` - ${errorBody.slice(0, 200)}` : "";
+      throw new Error(`Last.fm API error: ${resp.status}${detail}`);
     }
 
     const response = (await resp.json()) as {
@@ -101,6 +120,9 @@ export const spotifyRouter = new Elysia({ prefix: "/spotify" })
         return await inFlightFetch;
       } catch (error) {
         console.error("Failed to fetch Last.fm recent tracks:", error);
+        if (cachedPayload) {
+          return cachedPayload.data;
+        }
         return status(502, { message: "Unable to fetch now-playing track" });
       }
     },

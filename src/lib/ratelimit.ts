@@ -1,7 +1,3 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
-import { env } from "@/env";
-
 export interface RateLimitOptions {
   limit: number;
   windowMs: number;
@@ -81,38 +77,6 @@ class InMemorySlidingWindowLimiter {
 
 export const memoryRateLimiter = new InMemorySlidingWindowLimiter();
 
-let cachedRedis: Redis | null = null;
-const upstashLimiters = new Map<string, Ratelimit>();
-
-function getUpstashRatelimit(options: RateLimitOptions): Ratelimit | null {
-  if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
-    return null;
-  }
-
-  if (!cachedRedis) {
-    cachedRedis = new Redis({
-      url: env.UPSTASH_REDIS_REST_URL,
-      token: env.UPSTASH_REDIS_REST_TOKEN,
-    });
-  }
-
-  const windowSeconds = Math.max(1, Math.ceil(options.windowMs / 1000));
-  const cacheKey = `${options.limit}:${windowSeconds}`;
-  let limiter = upstashLimiters.get(cacheKey);
-
-  if (!limiter) {
-    limiter = new Ratelimit({
-      redis: cachedRedis,
-      limiter: Ratelimit.slidingWindow(options.limit, `${windowSeconds} s`),
-      analytics: false,
-      prefix: "@upstash/ratelimit",
-    });
-    upstashLimiters.set(cacheKey, limiter);
-  }
-
-  return limiter;
-}
-
 export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -129,24 +93,9 @@ export function getClientIp(request: Request): string {
   return "unknown";
 }
 
-export async function checkRateLimit(
+export function checkRateLimit(
   key: string,
   options: RateLimitOptions,
-): Promise<RateLimitResult> {
-  const upstash = getUpstashRatelimit(options);
-  if (upstash) {
-    try {
-      const res = await upstash.limit(key);
-      return {
-        success: res.success,
-        limit: res.limit,
-        remaining: res.remaining,
-        reset: res.reset,
-      };
-    } catch (error) {
-      console.error("Upstash ratelimit error; falling back to memory:", error);
-    }
-  }
-
+): RateLimitResult {
   return memoryRateLimiter.check(key, options);
 }

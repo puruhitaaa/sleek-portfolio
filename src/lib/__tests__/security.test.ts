@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
+import { getClientIp, memoryRateLimiter } from "../ratelimit";
 import {
   extractCloudinaryPublicId,
   isSafeAvatarUrl,
@@ -10,15 +11,6 @@ import {
   sanitizePostHtml,
   validateBase64Image,
 } from "../security";
-
-process.env.SKIP_ENV_VALIDATION = "1";
-
-let getClientIp: (typeof import("../redis/ratelimit"))["getClientIp"];
-let memoryRateLimiter: (typeof import("../redis/ratelimit"))["memoryRateLimiter"];
-
-beforeAll(async () => {
-  ({ getClientIp, memoryRateLimiter } = await import("../redis/ratelimit"));
-});
 
 describe("security helpers", () => {
   describe("URL validation", () => {
