@@ -17,8 +17,6 @@ const testEnv = {
   NEXT_PUBLIC_BETTER_AUTH_URL_DEVELOPMENT: "http://localhost:3000",
   NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION: "https://site.example",
   CORS_ALLOWED_ORIGINS: "https://allowed.example",
-  UPSTASH_REDIS_REST_URL: undefined,
-  UPSTASH_REDIS_REST_TOKEN: undefined,
   CV_SITE_SYNC_URL: undefined,
   CV_SITE_SYNC_SECRET: undefined,
   NEXT_PUBLIC_RESUME_URL: undefined,
@@ -70,18 +68,21 @@ mock.module("@/server/db", () => ({
 
 let app: (typeof import("../index"))["app"];
 let isUserAdmin: (typeof import("../context"))["isUserAdmin"];
-let memoryRateLimiter: (typeof import("@/lib/redis/ratelimit"))["memoryRateLimiter"];
+let memoryRateLimiter: (typeof import("@/lib/ratelimit"))["memoryRateLimiter"];
+let resetSpotifyCache: (typeof import("../routers/spotify"))["resetSpotifyCache"];
 
 beforeAll(async () => {
   ({ app } = await import("../index"));
   ({ isUserAdmin } = await import("../context"));
-  ({ memoryRateLimiter } = await import("@/lib/redis/ratelimit"));
+  ({ memoryRateLimiter } = await import("@/lib/ratelimit"));
+  ({ resetSpotifyCache } = await import("../routers/spotify"));
 });
 
 beforeEach(() => {
   currentSession = null;
   mockDbRows = [];
   memoryRateLimiter?.clear();
+  resetSpotifyCache?.();
 });
 
 describe("Elysia security controls", () => {
@@ -502,6 +503,77 @@ describe("Elysia security controls", () => {
         }),
       );
       expect(okRes.status).toBe(200);
+    }
+  });
+
+  test("spotify now-playing uses trimmed credentials, caches result, and returns 502 on Last.fm 403", async () => {
+    const originalFetch = globalThis.fetch;
+    const prevKey = testEnv.LASTFM_API_KEY;
+    const prevUser = testEnv.LASTFM_USERNAME;
+    let requestedUrl = "";
+
+    try {
+      testEnv.LASTFM_API_KEY = "  lastfm_key  ";
+      testEnv.LASTFM_USERNAME = " lastfm_user\n";
+
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        requestedUrl = String(input);
+        return new Response(
+          JSON.stringify({
+            recenttracks: {
+              track: [
+                {
+                  name: "Song Title",
+                  artist: { "#text": "Artist Name" },
+                  url: "https://www.last.fm/music/Artist/_/Song",
+                  image: [
+                    { "#text": "" },
+                    { "#text": "" },
+                    { "#text": "" },
+                    { "#text": "https://lastfm-img.freetls.fastly.net/cover.jpg" },
+                  ],
+                  "@attr": { nowplaying: "true" },
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }) as typeof fetch;
+
+      const okRes = await app.handle(
+        new Request("https://site.example/api/spotify/now-playing", {
+          method: "GET",
+        }),
+      );
+      expect(okRes.status).toBe(200);
+      expect(requestedUrl).toContain("user=lastfm_user&api_key=lastfm_key");
+      const payload = (await okRes.json()) as {
+        isPlaying: boolean;
+        songName: string;
+        artistName: string;
+      };
+      expect(payload.isPlaying).toBe(true);
+      expect(payload.songName).toBe("Song Title");
+      expect(payload.artistName).toBe("Artist Name");
+
+      resetSpotifyCache();
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({ message: "Invalid API key", error: 10 }),
+          { status: 403 },
+        )) as typeof fetch;
+
+      const errRes = await app.handle(
+        new Request("https://site.example/api/spotify/now-playing", {
+          method: "GET",
+        }),
+      );
+      expect(errRes.status).toBe(502);
+    } finally {
+      globalThis.fetch = originalFetch;
+      testEnv.LASTFM_API_KEY = prevKey;
+      testEnv.LASTFM_USERNAME = prevUser;
     }
   });
 });

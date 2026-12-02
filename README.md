@@ -13,7 +13,6 @@ A sleek, full-stack portfolio application built with Next.js, Drizzle ORM, tRPC,
 - Cloudinary account (for image uploads)
 - Google OAuth credentials (for authentication)
 - Last.fm API key (for music integration)
-- Upstash Redis account (for rate limiting)
 
 ## Getting Started
 
@@ -66,10 +65,6 @@ npm install
    NEXT_PUBLIC_CLOUDINARY_API_KEY=your-api-key
    CLOUDINARY_API_SECRET=your-api-secret
    CLOUDINARY_URL=your-cloudinary-url
-
-   # Upstash Redis (for rate limiting)
-   UPSTASH_REDIS_REST_URL=your-redis-url
-   UPSTASH_REDIS_REST_TOKEN=your-redis-token
    ```
 
 4. Set up the database:

@@ -19,8 +19,6 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     LASTFM_API_KEY: z.string().min(1),
     LASTFM_USERNAME: z.string().min(1),
-    UPSTASH_REDIS_REST_URL: z.string().url().optional(),
-    UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
     ADMIN_EMAIL: z.string().email().optional(),
     CORS_ALLOWED_ORIGINS: z.string().optional(),
     CV_SITE_SYNC_URL: z
@@ -67,8 +65,6 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     LASTFM_API_KEY: process.env.LASTFM_API_KEY,
     LASTFM_USERNAME: process.env.LASTFM_USERNAME,
-    UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
-    UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
     CV_SITE_SYNC_URL: process.env.CV_SITE_SYNC_URL,

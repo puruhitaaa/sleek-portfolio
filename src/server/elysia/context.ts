@@ -1,7 +1,7 @@
 import { Elysia, status } from "elysia";
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/redis/ratelimit";
+import { checkRateLimit, getClientIp } from "@/lib/ratelimit";
 import { db } from "@/server/db";
 
 export function isUserAdmin(
@@ -59,11 +59,11 @@ export const authPlugin = new Elysia({ name: "auth" })
     },
     rateLimit(config: { key: string; limit: number; windowMs: number }) {
       return {
-        async beforeHandle({ request, user, set }) {
+        beforeHandle({ request, user, set }) {
           const identifier = user?.id
             ? `user:${user.id}`
             : `ip:${getClientIp(request)}`;
-          const result = await checkRateLimit(
+          const result = checkRateLimit(
             `${config.key}:${identifier}`,
             {
               limit: config.limit,
