@@ -65,6 +65,7 @@ mock.module("@/server/db", () => ({
 
 let spotifyRouter: (typeof import("../spotify"))["spotifyRouter"];
 let resetNowPlayingCache: (typeof import("../spotify"))["resetNowPlayingCache"];
+let expireNowPlayingCache: (typeof import("../spotify"))["expireNowPlayingCache"];
 let resolveCoverArtUrl: (typeof import("../spotify"))["resolveCoverArtUrl"];
 let resolveSongUrl: (typeof import("../spotify"))["resolveSongUrl"];
 let memoryRateLimiter: (typeof import("@/lib/ratelimit"))["memoryRateLimiter"];
@@ -80,8 +81,13 @@ function jsonResponse(body: unknown, statusCode = 200): Response {
 }
 
 beforeAll(async () => {
-  ({ spotifyRouter, resetNowPlayingCache, resolveCoverArtUrl, resolveSongUrl } =
-    await import("../spotify"));
+  ({
+    spotifyRouter,
+    resetNowPlayingCache,
+    expireNowPlayingCache,
+    resolveCoverArtUrl,
+    resolveSongUrl,
+  } = await import("../spotify"));
   ({ memoryRateLimiter } = await import("@/lib/ratelimit"));
   testApp = new Elysia({ prefix: "/api" }).use(spotifyRouter);
 });
@@ -449,5 +455,101 @@ describe("ListenBrainz now-playing router", () => {
     expect(res.status).toBe(502);
     const body = (await res.json()) as { message: string };
     expect(body.message).toBe("Unable to fetch now-playing track");
+  });
+
+  test("degrades gracefully when playing-now is empty and listens times out", async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/playing-now")) {
+        return jsonResponse({
+          payload: {
+            count: 0,
+            playing_now: false,
+            listens: [],
+          },
+        });
+      }
+
+      const abortErr = new Error("The operation was aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }) as typeof fetch;
+
+    const coldRes = await testApp.handle(
+      new Request("https://site.example/api/spotify/now-playing"),
+    );
+    expect(coldRes.status).toBe(200);
+    expect((await coldRes.json()) as Record<string, unknown>).toEqual({
+      isPlaying: false,
+    });
+  });
+
+  test("serves stale cached track with isPlaying=false when listens fallback times out", async () => {
+    globalThis.fetch = (async () =>
+      jsonResponse({
+        payload: {
+          count: 1,
+          playing_now: true,
+          listens: [
+            {
+              track_metadata: {
+                artist_name: "Radiohead",
+                track_name: "Nude",
+              },
+            },
+          ],
+        },
+      })) as typeof fetch;
+
+    const initialRes = await testApp.handle(
+      new Request("https://site.example/api/spotify/now-playing"),
+    );
+    expect(initialRes.status).toBe(200);
+    expect((await initialRes.json()) as Record<string, unknown>).toEqual({
+      isPlaying: true,
+      songName: "Nude",
+      artistName: "Radiohead",
+      songURL: "https://listenbrainz.org/user/listenbrainz_user/",
+    });
+
+    expireNowPlayingCache();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input).includes("/playing-now")) {
+        return jsonResponse({
+          payload: {
+            count: 0,
+            playing_now: false,
+            listens: [],
+          },
+        });
+      }
+      const abortErr = new Error("The operation was aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }) as typeof fetch;
+
+    const staleRes = await testApp.handle(
+      new Request("https://site.example/api/spotify/now-playing"),
+    );
+    expect(staleRes.status).toBe(200);
+    expect((await staleRes.json()) as Record<string, unknown>).toEqual({
+      isPlaying: false,
+      songName: "Nude",
+      artistName: "Radiohead",
+      songURL: "https://listenbrainz.org/user/listenbrainz_user/",
+    });
+  });
+
+  test("returns 502 on cold start when playing-now times out", async () => {
+    globalThis.fetch = (async () => {
+      const abortErr = new Error("The operation was aborted");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }) as typeof fetch;
+
+    const errRes = await testApp.handle(
+      new Request("https://site.example/api/spotify/now-playing"),
+    );
+    expect(errRes.status).toBe(502);
   });
 });
