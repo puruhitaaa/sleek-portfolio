@@ -12,7 +12,7 @@ A sleek, full-stack portfolio application built with Next.js, Drizzle ORM, tRPC,
 - PostgreSQL database
 - Cloudinary account (for image uploads)
 - Google OAuth credentials (for authentication)
-- Last.fm API key (for music integration)
+- ListenBrainz account/username (for music integration)
 
 ## Getting Started
 
@@ -52,9 +52,9 @@ npm install
    NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT=http://localhost:3000
    NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION=your-production-url
 
-   # Last.fm (Optional - for music integration)
-   LASTFM_API_KEY=your-lastfm-api-key
-   LASTFM_USERNAME=your-lastfm-username
+   # ListenBrainz (for music integration; token is optional)
+   LISTENBRAINZ_USERNAME=your-listenbrainz-username
+   LISTENBRAINZ_TOKEN=your-listenbrainz-user-token
 
    # Google OAuth
    GOOGLE_CLIENT_ID=your-google-client-id
