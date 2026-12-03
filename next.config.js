@@ -14,7 +14,7 @@ const contentSecurityPolicy = [
   isProd
     ? "style-src 'self' 'unsafe-inline'"
     : "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://lastfm-img.freetls.fastly.net",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://coverartarchive.org https://archive.org https://*.archive.org",
   "font-src 'self' data:",
   isProd ? "connect-src 'self' blob:" : "connect-src 'self' blob: ws: wss:",
   "frame-ancestors 'none'",
@@ -29,7 +29,15 @@ const config = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "lastfm-img.freetls.fastly.net",
+        hostname: "coverartarchive.org",
+      },
+      {
+        protocol: "https",
+        hostname: "archive.org",
+      },
+      {
+        protocol: "https",
+        hostname: "**.archive.org",
       },
       {
         protocol: "https",

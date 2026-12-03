@@ -9,8 +9,8 @@ const testEnv = {
   CLOUDINARY_API_SECRET: "test_secret",
   GOOGLE_CLIENT_ID: "google_client_id",
   GOOGLE_CLIENT_SECRET: "google_client_secret",
-  LASTFM_API_KEY: "lastfm_key",
-  LASTFM_USERNAME: "lastfm_user",
+  LISTENBRAINZ_USERNAME: "listenbrainz_user",
+  LISTENBRAINZ_TOKEN: undefined as string | undefined,
   ADMIN_EMAIL: "admin@example.com",
   NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT: "http://localhost:3000",
   NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION: "https://site.example",
@@ -506,33 +506,42 @@ describe("Elysia security controls", () => {
     }
   });
 
-  test("spotify now-playing uses trimmed credentials, caches result, and returns 502 on Last.fm 403", async () => {
+  test("spotify now-playing uses trimmed ListenBrainz credentials, caches result, and returns 502 on upstream error", async () => {
     const originalFetch = globalThis.fetch;
-    const prevKey = testEnv.LASTFM_API_KEY;
-    const prevUser = testEnv.LASTFM_USERNAME;
+    const prevToken = testEnv.LISTENBRAINZ_TOKEN;
+    const prevUser = testEnv.LISTENBRAINZ_USERNAME;
     let requestedUrl = "";
+    let seenAuthHeader = "";
 
     try {
-      testEnv.LASTFM_API_KEY = "  lastfm_key  ";
-      testEnv.LASTFM_USERNAME = " lastfm_user\n";
+      testEnv.LISTENBRAINZ_TOKEN = "  lb_token  ";
+      testEnv.LISTENBRAINZ_USERNAME = " lb_user\n";
 
-      globalThis.fetch = (async (input: RequestInfo | URL) => {
+      globalThis.fetch = (async (
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => {
         requestedUrl = String(input);
+        seenAuthHeader = new Headers(init?.headers).get("Authorization") ?? "";
         return new Response(
           JSON.stringify({
-            recenttracks: {
-              track: [
+            payload: {
+              count: 1,
+              playing_now: true,
+              listens: [
                 {
-                  name: "Song Title",
-                  artist: { "#text": "Artist Name" },
-                  url: "https://www.last.fm/music/Artist/_/Song",
-                  image: [
-                    { "#text": "" },
-                    { "#text": "" },
-                    { "#text": "" },
-                    { "#text": "https://lastfm-img.freetls.fastly.net/cover.jpg" },
-                  ],
-                  "@attr": { nowplaying: "true" },
+                  track_metadata: {
+                    track_name: "Song Title",
+                    artist_name: "Artist Name",
+                    mbid_mapping: {
+                      caa_release_mbid:
+                        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                      caa_id: 12345,
+                    },
+                    additional_info: {
+                      origin_url: "https://open.spotify.com/track/xyz",
+                    },
+                  },
                 },
               ],
             },
@@ -547,7 +556,8 @@ describe("Elysia security controls", () => {
         }),
       );
       expect(okRes.status).toBe(200);
-      expect(requestedUrl).toContain("user=lastfm_user&api_key=lastfm_key");
+      expect(requestedUrl).toContain("/1/user/lb_user/playing-now");
+      expect(seenAuthHeader).toBe("Token lb_token");
       const payload = (await okRes.json()) as {
         isPlaying: boolean;
         songName: string;
@@ -559,10 +569,7 @@ describe("Elysia security controls", () => {
 
       resetSpotifyCache();
       globalThis.fetch = (async () =>
-        new Response(
-          JSON.stringify({ message: "Invalid API key", error: 10 }),
-          { status: 403 },
-        )) as typeof fetch;
+        new Response("User not found", { status: 404 })) as typeof fetch;
 
       const errRes = await app.handle(
         new Request("https://site.example/api/spotify/now-playing", {
@@ -572,8 +579,8 @@ describe("Elysia security controls", () => {
       expect(errRes.status).toBe(502);
     } finally {
       globalThis.fetch = originalFetch;
-      testEnv.LASTFM_API_KEY = prevKey;
-      testEnv.LASTFM_USERNAME = prevUser;
+      testEnv.LISTENBRAINZ_TOKEN = prevToken;
+      testEnv.LISTENBRAINZ_USERNAME = prevUser;
     }
   });
 });

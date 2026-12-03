@@ -53,7 +53,10 @@ const swaggerPlugin =
             { name: "Posts", description: "Blog posts and articles" },
             { name: "Projects", description: "Portfolio projects showcase" },
             { name: "Logs", description: "Development and activity logs" },
-            { name: "Spotify", description: "Spotify now playing widget" },
+            {
+              name: "Spotify",
+              description: "Now playing music widget (ListenBrainz)",
+            },
             {
               name: "Cloudinary",
               description: "Image upload and management",
