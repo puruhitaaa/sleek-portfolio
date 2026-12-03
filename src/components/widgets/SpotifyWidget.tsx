@@ -24,7 +24,7 @@ function SpotifyWidget() {
       return data;
     },
     refetchInterval: (query) =>
-      query.state.status === "error" ? false : 10_000,
+      query.state.status === "error" ? 30_000 : 10_000,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 0,

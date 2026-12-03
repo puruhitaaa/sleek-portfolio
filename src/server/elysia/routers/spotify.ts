@@ -62,9 +62,11 @@ const LISTENBRAINZ_USER_AGENT =
   "sleek-portfolio/1.0 (+https://baiqueee.vercel.app)";
 
 const CACHE_TTL_MS = 15_000;
+const DEGRADED_CACHE_TTL_MS = 5_000;
 const LOOKUP_CACHE_TTL_MS = 60 * 60 * 1000;
 const MAX_LOOKUP_CACHE_ENTRIES = 100;
-const FETCH_TIMEOUT_MS = 6_000;
+const FETCH_TIMEOUT_MS = 10_000;
+const LOOKUP_TIMEOUT_MS = 3_500;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -81,6 +83,12 @@ export function resetNowPlayingCache(keepLookupCache = false): void {
   inFlightFetch = null;
   if (!keepLookupCache) {
     lookupCache.clear();
+  }
+}
+
+export function expireNowPlayingCache(): void {
+  if (cachedPayload) {
+    cachedPayload.expiresAt = 0;
   }
 }
 
@@ -181,9 +189,10 @@ async function fetchListenBrainzJson<T>(
   url: string,
   headers: Record<string, string>,
   label: string,
+  timeoutMs: number = FETCH_TIMEOUT_MS,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const resp = await fetch(url, {
@@ -201,6 +210,16 @@ async function fetchListenBrainzJson<T>(
     }
 
     return (await resp.json()) as T;
+  } catch (error) {
+    if (
+      controller.signal.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      throw new Error(
+        `ListenBrainz ${label} request timed out after ${timeoutMs}ms`,
+      );
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
@@ -248,7 +267,7 @@ async function lookupMetadataFallback(
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
 
   try {
     const resp = await fetch(
@@ -283,7 +302,12 @@ function hasDirectCoverArtMapping(
   );
 }
 
-async function fetchNowPlaying(): Promise<NowPlayingPayload> {
+interface FetchResult {
+  data: NowPlayingPayload;
+  ttlMs: number;
+}
+
+async function fetchNowPlaying(): Promise<FetchResult> {
   const username = env.LISTENBRAINZ_USERNAME?.trim();
   if (!username) {
     throw new Error("ListenBrainz username is missing (LISTENBRAINZ_USERNAME)");
@@ -303,24 +327,53 @@ async function fetchNowPlaying(): Promise<NowPlayingPayload> {
   let isPlaying = Boolean(listen);
 
   if (!listen) {
-    const listensResp =
-      await fetchListenBrainzJson<ListenBrainzListensResponse>(
-        `${LISTENBRAINZ_API_BASE}/1/user/${encodedUser}/listens?count=1`,
-        headers,
-        "listens",
-      );
-    listen = listensResp?.payload?.listens?.[0];
-    isPlaying = false;
+    try {
+      const listensResp =
+        await fetchListenBrainzJson<ListenBrainzListensResponse>(
+          `${LISTENBRAINZ_API_BASE}/1/user/${encodedUser}/listens?count=1`,
+          headers,
+          "listens",
+        );
+      listen = listensResp?.payload?.listens?.[0];
+      isPlaying = false;
+    } catch (error) {
+      // ListenBrainz /listens queries TimescaleDB and can stall under load;
+      // degrade gracefully instead of failing the widget when playing-now succeeded.
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn("ListenBrainz listens fallback failed:", message);
+      if (
+        cachedPayload &&
+        (cachedPayload.data.songName || cachedPayload.data.artistName)
+      ) {
+        return {
+          data: { ...cachedPayload.data, isPlaying: false },
+          ttlMs: DEGRADED_CACHE_TTL_MS,
+        };
+      }
+      return {
+        data: {
+          isPlaying: false,
+          songName: undefined,
+          artistName: undefined,
+          songURL: undefined,
+          imageURL: undefined,
+        },
+        ttlMs: DEGRADED_CACHE_TTL_MS,
+      };
+    }
   }
 
   const metadata = listen?.track_metadata;
   if (!metadata) {
     return {
-      isPlaying: false,
-      songName: undefined,
-      artistName: undefined,
-      songURL: undefined,
-      imageURL: undefined,
+      data: {
+        isPlaying: false,
+        songName: undefined,
+        artistName: undefined,
+        songURL: undefined,
+        imageURL: undefined,
+      },
+      ttlMs: CACHE_TTL_MS,
     };
   }
 
@@ -337,11 +390,14 @@ async function fetchNowPlaying(): Promise<NowPlayingPayload> {
   }
 
   return {
-    isPlaying,
-    songName,
-    artistName,
-    songURL: resolveSongUrl(metadata, lookup, username),
-    imageURL: resolveCoverArtUrl(metadata, lookup),
+    data: {
+      isPlaying,
+      songName,
+      artistName,
+      songURL: resolveSongUrl(metadata, lookup, username),
+      imageURL: resolveCoverArtUrl(metadata, lookup),
+    },
+    ttlMs: CACHE_TTL_MS,
   };
 }
 
@@ -357,8 +413,8 @@ export const spotifyRouter = new Elysia({ prefix: "/spotify" })
 
       if (!inFlightFetch) {
         inFlightFetch = fetchNowPlaying()
-          .then((data) => {
-            cachedPayload = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+          .then(({ data, ttlMs }) => {
+            cachedPayload = { data, expiresAt: Date.now() + ttlMs };
             return data;
           })
           .finally(() => {
@@ -369,8 +425,14 @@ export const spotifyRouter = new Elysia({ prefix: "/spotify" })
       try {
         return await inFlightFetch;
       } catch (error) {
-        console.error("Failed to fetch ListenBrainz tracks:", error);
-        if (cachedPayload) {
+        console.error(
+          "Failed to fetch ListenBrainz tracks:",
+          error instanceof Error ? error.message : error,
+        );
+        if (
+          cachedPayload &&
+          (cachedPayload.data.songName || cachedPayload.data.artistName)
+        ) {
           return cachedPayload.data;
         }
         return status(502, { message: "Unable to fetch now-playing track" });
