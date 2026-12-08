@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Music } from "lucide-react";
+import { Music, RefreshCw } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
+import { Button } from "../ui/button";
 import { isSafeHttpUrl } from "@/lib/security";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +17,8 @@ function SpotifyWidget() {
     data: spotifyData,
     isLoading: loadingData,
     isError,
+    isFetching,
+    refetch,
   } = useQuery({
     queryKey: ["spotify", "nowPlaying"],
     queryFn: async () => {
@@ -41,41 +44,70 @@ function SpotifyWidget() {
   const showImage = Boolean(imageUrl && failedImageUrl !== imageUrl);
 
   return (
-    <div className="group flex flex-col gap-2 rounded-lg border border-stone-800/90 bg-stone-900/80 p-3 sm:flex-row sm:justify-between sm:gap-[initial]">
+    <div className="group flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5 text-card-foreground sm:flex-row sm:items-center sm:justify-between">
       {loadingData ? (
         <>
           <div className="flex flex-col justify-between gap-2">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-5 w-44" />
           </div>
 
-          <Skeleton className="h-20 w-20" />
+          <Skeleton className="h-16 w-16 shrink-0 rounded-md" />
         </>
       ) : isError ? (
-        <div className="flex flex-col justify-between gap-2">
-          <p className="text-sm text-zinc-400 dark:text-zinc-600">
-            Last Played
-          </p>
-          <h2 className="font-medium text-zinc-500">Unable to load</h2>
+        <div
+          role="alert"
+          className="flex w-full flex-col items-start justify-between gap-3 sm:flex-row sm:items-center"
+        >
+          <div className="space-y-1">
+            <p className="font-mono text-xs text-muted-foreground">
+              Listening activity
+            </p>
+            <p className="text-sm font-medium text-foreground">
+              Could not reach listening service.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", isFetching && "animate-spin")}
+              aria-hidden="true"
+            />
+            <span>{isFetching ? "Retrying..." : "Retry"}</span>
+          </Button>
         </div>
       ) : (
         <>
-          <div className="flex flex-col justify-between gap-2">
+          <div className="flex min-w-0 flex-col justify-between gap-1.5">
             <p
-              className={cn("text-sm text-zinc-400 dark:text-zinc-600", {
-                "!text-green-500": spotifyData?.isPlaying,
-              })}
+              className={cn(
+                "inline-flex items-center gap-2 font-mono text-xs text-muted-foreground",
+                spotifyData?.isPlaying && "font-medium text-status-live",
+              )}
             >
-              {spotifyData?.isPlaying ? "Now Playing" : "Last Played"}
+              {spotifyData?.isPlaying && (
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 shrink-0 rounded-full bg-status-live"
+                />
+              )}
+              <span>
+                {spotifyData?.isPlaying ? "Now Playing" : "Last Played"}
+              </span>
             </p>
-            <h2 className="font-medium">
+            <h2 className="truncate text-sm font-medium text-foreground sm:text-base">
               {trackLabel ? (
                 safeSongUrl ? (
                   <a
                     href={safeSongUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:underline"
+                    className="underline decoration-border underline-offset-4 transition-colors hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {trackLabel}
                   </a>
@@ -83,25 +115,27 @@ function SpotifyWidget() {
                   trackLabel
                 )
               ) : (
-                <span className="text-zinc-500">No recent tracks</span>
+                <span className="text-muted-foreground">No recent tracks</span>
               )}
             </h2>
           </div>
+
           {showImage && imageUrl ? (
             <Image
               src={imageUrl}
               alt={trackLabel || "Album cover"}
-              className="h-20 w-20 rounded-lg grayscale transition-all duration-300 group-hover:grayscale-0"
-              width={250}
-              height={250}
+              sizes="64px"
+              className="h-16 w-16 shrink-0 rounded-md border border-border object-cover transition-all duration-300 [@media(hover:hover)]:grayscale [@media(hover:hover)]:group-hover:grayscale-0"
+              width={64}
+              height={64}
               onError={() => setFailedImageUrl(imageUrl)}
             />
           ) : (
             <div
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-stone-800/80 text-zinc-500"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground"
               aria-label="No album cover"
             >
-              <Music className="h-6 w-6" />
+              <Music className="h-5 w-5" aria-hidden="true" />
             </div>
           )}
         </>

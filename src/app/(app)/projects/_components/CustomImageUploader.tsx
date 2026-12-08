@@ -1,10 +1,12 @@
-import { useState, useRef, ChangeEvent, useEffect } from "react";
+"use client";
+
+import { useState, useRef, type ChangeEvent, useEffect } from "react";
+import { TrashIcon } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { TrashIcon } from "lucide-react";
 import { fileToBase64 } from "@/components/minimal-tiptap/utils";
-import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 import type { AllowedCloudinaryFolder } from "@/lib/security";
 
@@ -39,7 +41,9 @@ export default function CustomImageUpload({
       const { data, error } = await api.cloudinary.upload.post(input);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to upload image",
         );
@@ -70,7 +74,9 @@ export default function CustomImageUpload({
       const { data, error } = await api.cloudinary.delete.post(input);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to delete image",
         );
@@ -88,6 +94,7 @@ export default function CustomImageUpload({
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.loadingToast);
       toast.success("Image deleted successfully");
+      onUpload("");
       setUploadedImage(null);
     },
   });
@@ -109,6 +116,12 @@ export default function CustomImageUpload({
     e.preventDefault();
     if (!uploadedImage) return;
 
+    if (!uploadedImage.public_id) {
+      onUpload("");
+      setUploadedImage(null);
+      return;
+    }
+
     await deleteImageMutation.mutateAsync({
       publicId: uploadedImage.public_id,
     });
@@ -117,32 +130,41 @@ export default function CustomImageUpload({
   useEffect(() => {
     if (image) {
       setUploadedImage({ public_id: "", url: image });
+    } else {
+      setUploadedImage(null);
     }
   }, [image]);
 
   return (
     <div className="flex flex-col items-center gap-2">
       {uploadedImage ? (
-        <div className="bg-muted relative aspect-video w-full rounded-md">
+        <div className="relative aspect-video w-full overflow-hidden rounded-md border border-border bg-muted">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={uploadedImage.url}
-            alt="Uploaded image"
-            className="absolute inset-0 h-full w-full rounded-md object-cover"
+            alt="Uploaded project preview"
+            width={640}
+            height={360}
+            className="h-full w-full object-cover"
           />
           <Button
+            type="button"
             variant="destructive"
             size="icon"
             className="absolute right-2 top-2"
             onClick={handleDelete}
-            disabled={uploading}
+            disabled={uploading || deleteImageMutation.isPending}
+            aria-label="Remove uploaded image"
+            title="Remove uploaded image"
           >
-            <TrashIcon size={16} />
+            <TrashIcon size={16} aria-hidden="true" />
           </Button>
         </div>
       ) : (
         <>
           <Button
-            className="dark:text-foreground text-zinc-100"
+            type="button"
+            variant="outline"
             onClick={handleClick}
             disabled={uploading}
           >
@@ -154,6 +176,7 @@ export default function CustomImageUpload({
             ref={fileInputRef}
             className="hidden"
             onChange={handleFileChange}
+            aria-label="Upload project image file"
           />
         </>
       )}

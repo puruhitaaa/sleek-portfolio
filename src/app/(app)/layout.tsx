@@ -1,20 +1,26 @@
-import Footer from "@/components/shared/Footer"
-import Header from "@/components/shared/Header"
+import Footer from "@/components/shared/Footer";
+import Header from "@/components/shared/Header";
 
 export default function Layout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
-    <div className='min-h-screen dark:from-zinc-950 dark:via-stone-900 dark:to-neutral-950 bg-gradient-to-tr text-zinc-100 relative from-zinc-50 via-stone-100 to-neutral-50'>
-      <div className='lg:max-w-[55%] w-full mx-auto p-4 py-24'>
+    <div className="min-h-dvh bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-8 sm:px-6 sm:py-14 lg:max-w-3xl lg:py-20">
         <Header />
-        <main className='flex flex-col w-full h-full px-4 py-8'>
+        <main id="main-content" className="flex flex-1 flex-col py-6 sm:py-8">
           {children}
         </main>
         <Footer />
       </div>
     </div>
-  )
+  );
 }

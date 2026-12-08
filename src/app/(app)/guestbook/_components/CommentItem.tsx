@@ -1,16 +1,18 @@
+"use client";
+
 import { format } from "date-fns";
-import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
+import { MoreHorizontal, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Pencil, Trash } from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { toast } from "sonner";
+import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
 import CommentFormDialog from "./CommentFormDialog";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 import { useSession } from "@/lib/auth-client";
 
@@ -39,7 +41,9 @@ export function CommentItem({
       const { data, error } = await api.guestbook({ id: input.id }).delete();
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to delete comment",
         );
@@ -64,75 +68,89 @@ export function CommentItem({
   const isOwner = authData?.session?.userId === user?.id;
   const isAdmin = authData?.user?.role === "admin";
   const canModify = isOwner || isAdmin;
+  const displayName = user?.name ?? "Anonymous";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "?";
 
   return (
-    <Card className="rounded-lg border-stone-800/90 bg-stone-900/80">
-      <CardContent className="p-4">
-        <div className="mb-2 flex items-center gap-3">
-          {user?.image ? (
-            <Image
-              src={user.image}
-              alt={user.name ?? "User"}
-              width={24}
-              height={24}
-              className="h-8 w-8 rounded-full object-cover"
-            />
-          ) : (
-            <div className="h-8 w-8 rounded-full bg-stone-800" />
-          )}
-          <div className="flex w-full items-center justify-between">
-            <span className="dark:text-foreground text-sm font-medium text-zinc-100">
-              {user?.name}
-            </span>
+    <article className="py-5">
+      <div className="mb-2.5 flex items-center gap-3">
+        {user?.image ? (
+          <Image
+            src={user.image}
+            alt={displayName}
+            width={32}
+            height={32}
+            sizes="32px"
+            className="h-8 w-8 shrink-0 rounded-full border border-border object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted font-mono text-xs font-medium text-muted-foreground"
+          >
+            {initial}
+          </div>
+        )}
 
-            <div className="flex items-center gap-2">
-              <time className="text-sm text-zinc-400 dark:text-zinc-500">
-                {format(new Date(createdAt), "MMM d, yyyy")}
-              </time>
-              {canModify ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MoreHorizontal className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-40 border-stone-800 bg-stone-900">
-                    <div className="flex flex-col space-y-3">
-                      {isOwner && (
-                        <CommentFormDialog
-                          mode="edit"
-                          comment={{ id, content }}
-                          trigger={
-                            <Button className="text-foreground grid w-full grid-cols-3 bg-yellow-700 text-zinc-400 hover:bg-yellow-500 hover:text-zinc-100">
-                              <Pencil className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                              <span className="dark:text-foreground col-span-2 text-zinc-100">
-                                Update
-                              </span>
-                            </Button>
-                          }
-                        />
-                      )}
-                      <Button
-                        variant="ghost"
-                        className="text-foreground grid w-full grid-cols-3 bg-red-700 text-zinc-400 hover:bg-red-500 hover:text-zinc-100"
-                        onClick={() => deleteMutation.mutate({ id })}
-                      >
-                        <Trash className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                        <span className="dark:text-foreground col-span-2 text-zinc-100">
-                          Delete
-                        </span>
-                      </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              ) : null}
-            </div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+          <span className="truncate text-sm font-medium text-foreground">
+            {displayName}
+          </span>
+
+          <div className="flex items-center gap-2">
+            <time className="font-mono text-xs tabular-nums text-muted-foreground">
+              {format(new Date(createdAt), "MMM d, yyyy")}
+            </time>
+
+            {canModify ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Comment actions"
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-48 p-2">
+                  <div className="flex flex-col gap-1">
+                    {isOwner && (
+                      <CommentFormDialog
+                        mode="edit"
+                        comment={{ id, content }}
+                        trigger={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-start text-foreground"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            <span>Edit</span>
+                          </Button>
+                        }
+                      />
+                    )}
+                    <ConfirmDeleteButton
+                      itemLabel="comment"
+                      isPending={deleteMutation.isPending}
+                      onConfirm={async () => {
+                        await deleteMutation.mutateAsync({ id });
+                      }}
+                    />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : null}
           </div>
         </div>
-        <p className="max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-zinc-300 dark:text-zinc-400">
-          {content}
-        </p>
-      </CardContent>
-    </Card>
+      </div>
+
+      <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words pl-11 text-sm leading-relaxed text-muted-foreground">
+        {content}
+      </p>
+    </article>
   );
 }

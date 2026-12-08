@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   Select,
@@ -6,24 +6,27 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { useQueryState } from "nuqs"
+} from "@/components/ui/select";
+import { useQueryState } from "nuqs";
 
 const sortOptions = [
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
-]
+];
 
 export default function ProjectFilters() {
   const [sort, setSort] = useQueryState("sort", {
     defaultValue: "newest",
-  })
+  });
 
   return (
-    <div className='flex gap-4'>
+    <div className="flex w-full gap-3 sm:w-auto">
       <Select value={sort} onValueChange={setSort}>
-        <SelectTrigger className='w-[180px]'>
-          <SelectValue placeholder='Sort by' />
+        <SelectTrigger
+          className="w-full sm:w-[160px]"
+          aria-label="Sort projects"
+        >
+          <SelectValue placeholder="Sort by" />
         </SelectTrigger>
         <SelectContent>
           {sortOptions.map((option) => (
@@ -34,5 +37,5 @@ export default function ProjectFilters() {
         </SelectContent>
       </Select>
     </div>
-  )
+  );
 }

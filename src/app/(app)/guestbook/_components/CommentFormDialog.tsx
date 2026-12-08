@@ -1,6 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -18,11 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
-import { toast } from "sonner";
 
 const formSchema = z.object({
   id: z.string().optional(),
@@ -55,12 +57,20 @@ export default function CommentFormDialog({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({ content: comment?.content ?? "" });
+    }
+  }, [open, comment?.content, form]);
+
   const createMutation = useMutation({
     mutationFn: async (input: { content: string }) => {
       const { data, error } = await api.guestbook.post(input);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to create comment",
         );
@@ -91,7 +101,9 @@ export default function CommentFormDialog({
       });
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update comment",
         );
@@ -115,6 +127,11 @@ export default function CommentFormDialog({
     },
   });
 
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    form.formState.isSubmitting;
+
   async function onSubmit(values: FormData) {
     if (mode === "create") {
       await createMutation.mutateAsync({ content: values.content });
@@ -128,18 +145,20 @@ export default function CommentFormDialog({
 
   const defaultTrigger = (
     <Button
-      className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+      type="button"
       size="icon"
       variant="outline"
+      aria-label="Add guestbook comment"
+      title="Add guestbook comment"
     >
-      <Plus />
+      <Plus className="h-4 w-4" aria-hidden="true" />
     </Button>
   );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
-      <DialogContent className="rounded-lg sm:max-w-[425px] dark:border-stone-800/90 dark:bg-stone-900">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Add Comment" : "Edit Comment"}
@@ -152,10 +171,10 @@ export default function CommentFormDialog({
               name="content"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Content</FormLabel>
+                  <FormLabel>Message</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Write your comment..."
+                      placeholder="Write your note..."
                       className="max-h-72 min-h-32"
                       {...field}
                     />
@@ -164,11 +183,14 @@ export default function CommentFormDialog({
                 </FormItem>
               )}
             />
-            <Button
-              type="submit"
-              className="dark:text-foreground w-full text-zinc-100"
-            >
-              {mode === "create" ? "Add Comment" : "Save Changes"}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting
+                ? mode === "create"
+                  ? "Posting..."
+                  : "Saving..."
+                : mode === "create"
+                  ? "Post Comment"
+                  : "Save Changes"}
             </Button>
           </form>
         </Form>

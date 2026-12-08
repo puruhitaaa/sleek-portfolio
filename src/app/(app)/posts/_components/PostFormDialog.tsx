@@ -1,8 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Plus, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -20,12 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil } from "lucide-react";
-import { useState } from "react";
-import { useQueryState } from "nuqs";
-import { toast } from "sonner";
 import { MinimalTiptapEditor } from "@/components/minimal-tiptap";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 
 const formSchema = z.object({
@@ -57,7 +56,6 @@ export default function PostFormDialog({
   trigger,
 }: PostFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [sort] = useQueryState("sort");
   const queryClient = useQueryClient();
 
   const form = useForm<FormData>({
@@ -68,12 +66,23 @@ export default function PostFormDialog({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        title: post?.title ?? "",
+        content: post?.content ?? "",
+      });
+    }
+  }, [open, post?.title, post?.content, form]);
+
   const createMutation = useMutation({
     mutationFn: async (values: FormData) => {
       const { data, error } = await api.posts.post(values);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to create post",
         );
@@ -87,9 +96,7 @@ export default function PostFormDialog({
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.toastLoading);
       toast.success("Post created successfully");
-
       queryClient.invalidateQueries({ queryKey: ["posts", "list"] });
-
       form.reset();
       setOpen(false);
     },
@@ -105,7 +112,9 @@ export default function PostFormDialog({
       const { data, error } = await api.posts({ id }).put(body);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update post",
         );
@@ -119,7 +128,6 @@ export default function PostFormDialog({
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.toastLoading);
       toast.success("Post updated successfully");
-
       queryClient.invalidateQueries({ queryKey: ["posts", "list"] });
       form.reset();
       setOpen(false);
@@ -130,35 +138,46 @@ export default function PostFormDialog({
     },
   });
 
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    form.formState.isSubmitting;
+
   async function onSubmit(values: FormData) {
-    mode === "create"
-      ? await createMutation.mutateAsync(values)
-      : await updateMutation.mutateAsync({ ...values, id: post?.id! });
+    if (mode === "create") {
+      await createMutation.mutateAsync(values);
+    } else if (post?.id) {
+      await updateMutation.mutateAsync({ ...values, id: post.id });
+    }
   }
 
   const defaultTrigger =
     mode === "create" ? (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         size="icon"
         variant="outline"
+        aria-label="Create new post"
+        title="Create new post"
       >
-        <Plus />
+        <Plus className="h-4 w-4" aria-hidden="true" />
       </Button>
     ) : (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         variant="ghost"
         size="icon"
+        aria-label="Edit post"
+        title="Edit post"
       >
-        <Pencil className="h-4 w-4" />
+        <Pencil className="h-4 w-4" aria-hidden="true" />
       </Button>
     );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
-      <DialogContent className="rounded-lg sm:max-w-[725px] dark:border-stone-800/90 dark:bg-stone-900">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[725px]">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Create New Post" : "Edit Post"}
@@ -190,7 +209,8 @@ export default function PostFormDialog({
                       value={field.value}
                       onChange={field.onChange}
                       editable={true}
-                      className="min-h-[300px] sm:max-w-[725px]"
+                      className="min-h-[300px] bg-background sm:max-w-[725px]"
+                      editorContentClassName="p-3 text-foreground"
                       immediatelyRender={false}
                     />
                   </FormControl>
@@ -198,16 +218,14 @@ export default function PostFormDialog({
                 </FormItem>
               )}
             />
-            <Button
-              disabled={
-                createMutation.isPending ||
-                updateMutation.isPending ||
-                form.formState.isSubmitting
-              }
-              type="submit"
-              className="dark:text-foreground w-full text-zinc-100"
-            >
-              {mode === "create" ? "Create" : "Save Changes"}
+            <Button disabled={isSubmitting} type="submit" className="w-full">
+              {isSubmitting
+                ? mode === "create"
+                  ? "Creating..."
+                  : "Saving..."
+                : mode === "create"
+                  ? "Create Post"
+                  : "Save Changes"}
             </Button>
           </form>
         </Form>

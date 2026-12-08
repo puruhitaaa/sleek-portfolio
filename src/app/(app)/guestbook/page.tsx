@@ -6,7 +6,7 @@ import { Suspense } from "react"
 import { LoadSkeleton } from "./_components/LoadSkeleton"
 
 export const metadata: Metadata = {
-  title: `Guestbook - ${siteConfig.name} Personal Site`,
+  title: `Guestbook - ${siteConfig.name}`,
   description: `${siteConfig.name}'s personal guestbook.`,
   icons: [{ rel: "icon", url: "/favicon.ico" }],
 }

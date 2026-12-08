@@ -1,37 +1,37 @@
 export type SiteConfig = {
-  name: string
-  title: string
-  description: string
-  role: string
+  name: string;
+  title: string;
+  description: string;
+  role: string;
   bio: {
-    greeting: string
-    paragraphs: string[]
-  }
+    greeting: string;
+    paragraphs: string[];
+  };
   nav: {
-    title: string
-    href: string
-  }[]
+    title: string;
+    href: string;
+  }[];
   socials: {
-    title: string
-    href: string
-    username: string
-  }[]
+    title: string;
+    href: string;
+    username: string;
+  }[];
   footer: {
-    credit: string
-  }
-}
+    credit: string;
+  };
+};
 
 export const siteConfig: SiteConfig = {
   name: "Baiq",
-  title: "Baiq – Student, Developer",
-  description: "An aspiring full-stack developer from Indonesia.",
+  title: "Baiq - Student, Developer",
+  description: "Full-stack developer from Indonesia.",
   role: "Student • Developer",
   bio: {
     greeting: "Hello ~",
     paragraphs: [
-      "At 22, I'm a dedicated developer always in pursuit of pushing the boundaries of web development. I continually explore new technologies and work on side projects to expand my skills and knowledge in building modern interfaces.",
-      "I balance my technical passion with a love for sports, especially those that focus on muscle building. Fitness is a core part of my lifestyle, fueling my drive and discipline both in and out of work.",
-      "When I'm not coding, I'm immersed in the sounds of phonk, rap, and melancholic music—melodies that resonate with my reflective mood. I also dabble in mobile development with React Native and thrive on the competitive spirit found in games like Marvel Rivals and CS2.",
+      "I'm a 22-year-old developer from Indonesia building full-stack web apps and clean interfaces. Most of my learning happens by shipping side projects and trying out new tools.",
+      "Outside of code, I spend a lot of time lifting at the gym and training for strength. Regular training keeps my routine steady both at and away from the desk.",
+      "When I'm taking a break, I usually listen to phonk, rap, and melancholic tracks. I also build mobile experiments with React Native and play competitive matches in Marvel Rivals and CS2.",
     ],
   },
   nav: [
@@ -67,7 +67,6 @@ export const siteConfig: SiteConfig = {
       href: "https://instagram.com/baiqueee",
       username: "@baiqueee",
     },
-
     {
       title: "LinkedIn",
       href: "https://linkedin.com/in/pahuger-baiq",
@@ -85,6 +84,6 @@ export const siteConfig: SiteConfig = {
     },
   ],
   footer: {
-    credit: "made with ❤️ by baiq",
+    credit: "Built by Baiq",
   },
-} as const
+} as const;

@@ -1,20 +1,20 @@
 import { type Metadata } from "next";
-import LogList from "./_components/LogList";
+import { Suspense } from "react";
 import { siteConfig } from "@/site";
 import LogHeader from "./_components/LogHeader";
-import { Suspense } from "react";
+import LogList from "./_components/LogList";
 import { LoadSkeleton } from "./_components/LoadSkeleton";
 
 export const metadata: Metadata = {
-  title: `Logs - ${siteConfig.name} Personal Site`,
-  description: `${siteConfig.name}'s personal logs.`,
+  title: `Logs - ${siteConfig.name}`,
+  description: `${siteConfig.name}'s engineering logs and updates.`,
   icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 
 export default function LogsPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-medium text-zinc-900 dark:text-zinc-100">
+      <h1 className="text-2xl font-medium tracking-tight text-foreground">
         Logs ~
       </h1>
       <Suspense fallback={<LoadSkeleton />}>

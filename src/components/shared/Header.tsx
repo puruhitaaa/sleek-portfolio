@@ -1,34 +1,47 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LogIn, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSafeHttpUrl } from "@/lib/security";
 import { siteConfig } from "@/site";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ModeToggle } from "./ModeToggle";
-import { Button } from "../ui/button";
-import { LogIn, LogOut } from "lucide-react";
 import { signIn, signOut, useSession } from "@/lib/auth-client";
-import { useEffect, useRef } from "react";
-
+import { Button } from "../ui/button";
+import { ModeToggle } from "./ModeToggle";
 import HeaderProfile from "./HeaderProfile";
 
 function Header() {
   const pathname = usePathname();
-  const activeNavRef = useRef<HTMLAnchorElement>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Add useEffect to focus the active link on mount
-  useEffect(() => {
-    if (activeNavRef.current) {
-      activeNavRef.current.focus();
-    }
-  }, []);
-
-  const isActive = (path: string) => pathname === path;
+  const isActive = (path: string) =>
+    path === "/" ? pathname === "/" : pathname.startsWith(path);
 
   const { data: authData } = useSession();
 
   const resumeUrl = process.env.NEXT_PUBLIC_RESUME_URL;
+  const hasResume = Boolean(resumeUrl && isSafeHttpUrl(resumeUrl));
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleLogin = async () => {
     await signIn.social({ provider: "google", callbackURL: pathname });
@@ -38,40 +51,49 @@ function Header() {
     await signOut();
   };
 
+  const activeNavTitle =
+    siteConfig.nav.find((item) => isActive(item.href))?.title ?? "Navigate";
+
   return (
-    <header className="space-y-6 px-4 py-8">
+    <header className="space-y-5 pb-4 pt-2 sm:space-y-6 sm:pb-6">
       <HeaderProfile />
 
-
-      {/* Navigation */}
-      <nav className="rounded-lg border border-stone-800/90 bg-stone-900/80 p-[0.4rem] backdrop-blur-md">
-        <div className="flex items-center justify-between">
-          <ul className="flex items-center gap-4 overflow-x-auto">
-            {siteConfig.nav.map((item) => (
-              <li
-                className="relative px-4 py-2 duration-300 ease-in"
-                key={item.href}
-              >
+      <nav
+        aria-label="Primary navigation"
+        className="rounded-lg border border-border bg-card p-1.5"
+      >
+        {/* Desktop Navigation */}
+        <div className="hidden items-center justify-between gap-2 sm:flex">
+          <ul className="flex flex-wrap items-center gap-1">
+            {siteConfig.nav.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative inline-flex min-h-9 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+                      active
+                        ? "border border-border bg-background font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                    )}
+                  >
+                    <span>{item.title}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-brand"
+                      />
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+            {hasResume && resumeUrl && (
+              <li>
                 <Link
-                  ref={isActive(item.href) ? activeNavRef : null}
-                  href={item.href}
-                  className={cn(
-                    "relative z-10 whitespace-nowrap text-zinc-400 hover:text-zinc-100",
-                    isActive(item.href) && "text-zinc-100",
-                  )}
-                >
-                  {item.title}
-                </Link>
-
-                {isActive(item.href) && (
-                  <div className="absolute inset-0 -z-10 rounded-md border border-stone-700/30 bg-stone-800/80" />
-                )}
-              </li>
-            ))}
-            {resumeUrl && isSafeHttpUrl(resumeUrl) && (
-              <li className="relative px-4 py-2 duration-300 ease-in">
-                <Link
-                  className="relative z-10 whitespace-nowrap text-zinc-400 hover:text-zinc-100"
+                  className="inline-flex min-h-9 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                   href={resumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -81,27 +103,134 @@ function Header() {
               </li>
             )}
           </ul>
-          <div className="ml-4 flex items-center gap-2">
+
+          <div className="flex shrink-0 items-center gap-2">
             <ModeToggle />
             {authData?.session ? (
               <Button
-                className="text-zinc-50"
-                variant="destructive"
+                type="button"
+                variant="outline"
                 size="icon"
                 onClick={handleLogout}
+                aria-label="Sign out"
+                title="Sign out"
+                className="text-destructive-text hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive-text"
               >
-                <LogOut />
+                <LogOut className="h-4 w-4" aria-hidden="true" />
               </Button>
             ) : (
               <Button
-                className="bg-green-700 text-zinc-50 hover:bg-green-900"
+                type="button"
+                variant="outline"
                 size="icon"
                 onClick={handleLogin}
+                aria-label="Sign in with Google"
+                title="Sign in with Google"
               >
-                <LogIn />
+                <LogIn className="h-4 w-4" aria-hidden="true" />
               </Button>
             )}
           </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        <div className="sm:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              ref={menuButtonRef}
+              type="button"
+              variant="outline"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+              className="gap-2 px-3"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>Menu</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                ({activeNavTitle})
+              </span>
+            </Button>
+
+            <div className="flex items-center gap-2">
+              <ModeToggle />
+              {authData?.session ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleLogout}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="text-destructive-text hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive-text"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleLogin}
+                  aria-label="Sign in with Google"
+                  title="Sign in with Google"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {mobileMenuOpen && (
+            <ul
+              id="mobile-nav-menu"
+              className="mt-2 flex flex-col gap-1 border-t border-border pt-2"
+            >
+              {siteConfig.nav.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "flex min-h-11 items-center justify-between rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        active
+                          ? "border border-border bg-background font-medium text-foreground"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                      )}
+                    >
+                      <span>{item.title}</span>
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 rounded-full bg-brand"
+                        />
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+              {hasResume && resumeUrl && (
+                <li>
+                  <Link
+                    href={resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Resume
+                  </Link>
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </nav>
     </header>

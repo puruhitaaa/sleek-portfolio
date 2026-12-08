@@ -38,9 +38,12 @@ export default function LogFilters() {
   });
 
   return (
-    <div className="flex gap-4">
+    <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
       <Select value={category} onValueChange={setCategory}>
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger
+          className="w-full sm:w-[180px]"
+          aria-label="Filter logs by category"
+        >
           <SelectValue placeholder="Select category" />
         </SelectTrigger>
         <SelectContent>
@@ -53,7 +56,10 @@ export default function LogFilters() {
       </Select>
 
       <Select value={sort} onValueChange={setSort}>
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger
+          className="w-full sm:w-[160px]"
+          aria-label="Sort logs"
+        >
           <SelectValue placeholder="Sort by" />
         </SelectTrigger>
         <SelectContent>
