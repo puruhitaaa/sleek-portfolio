@@ -6,13 +6,13 @@ import { MinimalTiptapEditor } from "@/components/minimal-tiptap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { QueryStateCard } from "@/components/shared/QueryStateCard";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
 import { sanitizeBioHtml } from "@/lib/security";
 import { siteConfig } from "@/site";
 import { toast } from "sonner";
 import { Eye, Edit3, Save, X, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 type BioData = {
   id: string;
@@ -41,7 +41,13 @@ export default function BioSection({ initialData }: BioSectionProps) {
     authData?.session && authData?.user?.role === "admin",
   );
 
-  const { data: bioData, isLoading } = useQuery({
+  const {
+    data: bioData,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ["bio"],
     queryFn: async () => {
       const { data, error } = await api.bio.get();
@@ -51,6 +57,7 @@ export default function BioSection({ initialData }: BioSectionProps) {
       return data;
     },
     initialData,
+    retry: 1,
   });
 
   const [mode, setMode] = useState<"render" | "wysiwyg">("render");
@@ -61,7 +68,6 @@ export default function BioSection({ initialData }: BioSectionProps) {
     bioData?.content ?? DEFAULT_BIO_CONTENT,
   );
 
-  // Sync draft state whenever remote bioData updates
   useEffect(() => {
     if (bioData) {
       setGreetingDraft(bioData.greeting);
@@ -74,7 +80,9 @@ export default function BioSection({ initialData }: BioSectionProps) {
       const { data, error } = await api.bio.put(values);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update bio",
         );
@@ -124,70 +132,70 @@ export default function BioSection({ initialData }: BioSectionProps) {
 
   return (
     <section className="space-y-4">
-      {/* Header with Admin Toggle */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {mode === "render" ? (
-          <h2 className="font-medium text-zinc-900 dark:text-zinc-100">
+          <h1 className="text-2xl font-medium tracking-tight text-foreground">
             {bioData?.greeting ?? siteConfig.bio.greeting}
-          </h2>
+          </h1>
         ) : (
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Editing Bio
-          </span>
+          <h1 className="font-mono text-xs font-medium text-muted-foreground">
+            Editing bio
+          </h1>
         )}
 
-        {/* Toggle between Render and WYSIWYG Editor (Admin only) */}
         {isAdmin && (
-          <div className="flex items-center gap-2">
-            <ToggleGroup
-              type="single"
-              value={mode}
-              onValueChange={(value) => {
-                if (value === "render" || value === "wysiwyg") {
-                  setMode(value);
-                }
-              }}
-              className="rounded-lg border border-stone-800/80 bg-stone-900/60 p-0.5 text-xs"
+          <ToggleGroup
+            type="single"
+            value={mode}
+            onValueChange={(value) => {
+              if (value === "render" || value === "wysiwyg") {
+                setMode(value);
+              }
+            }}
+            className="rounded-lg border border-border bg-card p-0.5 text-xs"
+          >
+            <ToggleGroupItem
+              value="render"
+              aria-label="Preview bio"
+              size="sm"
+              className="flex min-h-9 items-center gap-1.5 px-2.5 text-xs text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground sm:min-h-8"
             >
-              <ToggleGroupItem
-                value="render"
-                aria-label="Render view"
-                size="sm"
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 text-xs text-zinc-400 data-[state=on]:bg-stone-800 data-[state=on]:text-zinc-100",
-                )}
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>Render</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="wysiwyg"
-                aria-label="WYSIWYG editor"
-                size="sm"
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 text-xs text-zinc-400 data-[state=on]:bg-stone-800 data-[state=on]:text-zinc-100",
-                )}
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-                <span>WYSIWYG Editor</span>
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Preview</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="wysiwyg"
+              aria-label="Edit bio"
+              size="sm"
+              className="flex min-h-9 items-center gap-1.5 px-2.5 text-xs text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground sm:min-h-8"
+            >
+              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Edit</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
         )}
       </div>
 
-      {/* Content Rendering based on Mode */}
       {mode === "render" ? (
         <div className="space-y-4">
           {isLoading && !bioData ? (
-            <div className="space-y-3">
-              <div className="h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-              <div className="h-4 w-4/6 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+            <div className="space-y-3" aria-label="Loading bio">
+              <div className="h-4 w-full animate-pulse rounded bg-muted" />
+              <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-4/6 animate-pulse rounded bg-muted" />
             </div>
+          ) : isError && !bioData ? (
+            <QueryStateCard
+              variant="error"
+              title="Could not load bio"
+              description="Showing the default bio failed because the server did not respond."
+              actionLabel="Retry"
+              onAction={() => void refetch()}
+              isBusy={isFetching}
+            />
           ) : (
             <div
-              className="space-y-4 text-justify text-zinc-600 dark:text-zinc-400 [&_p]:leading-relaxed [&_p]:text-zinc-600 dark:[&_p]:text-zinc-400 [&_a]:text-zinc-900 dark:[&_a]:text-zinc-100 [&_a]:underline"
+              className="article-prose text-left"
               dangerouslySetInnerHTML={{
                 __html: sanitizeBioHtml(
                   bioData?.content || DEFAULT_BIO_CONTENT,
@@ -197,37 +205,45 @@ export default function BioSection({ initialData }: BioSectionProps) {
           )}
         </div>
       ) : (
-        <div className="space-y-4 rounded-xl border border-stone-800/90 bg-stone-900/40 p-4 backdrop-blur-sm">
-          {/* Greeting Field */}
+        <div className="space-y-4 rounded-lg border border-border bg-card p-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-400">
+            <label
+              htmlFor="bio-greeting"
+              className="block text-xs font-medium text-muted-foreground"
+            >
               Greeting Title
             </label>
             <Input
+              id="bio-greeting"
               value={greetingDraft}
               onChange={(e) => setGreetingDraft(e.target.value)}
-              className="border-stone-800 bg-stone-900/90 text-zinc-100 focus-visible:ring-stone-700"
+              className="bg-background"
             />
           </div>
 
-          {/* MinimalTiptapEditor */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-400">
-              Bio Text (WYSIWYG)
+            <label
+              htmlFor="bio-editor"
+              className="block text-xs font-medium text-muted-foreground"
+            >
+              Bio Text
             </label>
-            <MinimalTiptapEditor
-              value={contentDraft}
-              onChange={(value) =>
-                setContentDraft(typeof value === "string" ? value : String(value))
-              }
-              editable={true}
-              className="min-h-[260px] rounded-lg border-stone-800 bg-stone-900/90 dark:border-stone-800 dark:bg-stone-900"
-              editorContentClassName="p-3 text-justify text-zinc-200"
-              immediatelyRender={false}
-            />
+            <div id="bio-editor">
+              <MinimalTiptapEditor
+                value={contentDraft}
+                onChange={(value) =>
+                  setContentDraft(
+                    typeof value === "string" ? value : String(value),
+                  )
+                }
+                editable={true}
+                className="min-h-[260px] rounded-lg border-input bg-background"
+                editorContentClassName="p-3 text-left text-foreground"
+                immediatelyRender={false}
+              />
+            </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button
               type="button"
@@ -235,27 +251,28 @@ export default function BioSection({ initialData }: BioSectionProps) {
               size="sm"
               onClick={handleCancel}
               disabled={updateMutation.isPending}
-              className="text-zinc-400 hover:text-zinc-100"
             >
-              <X className="mr-1.5 h-3.5 w-3.5" />
-              Cancel
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cancel</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={handleSave}
               disabled={updateMutation.isPending}
-              className="bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               {updateMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Saving...
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>Saving...</span>
                 </>
               ) : (
                 <>
-                  <Save className="mr-1.5 h-3.5 w-3.5" />
-                  Save Changes
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Save Changes</span>
                 </>
               )}
             </Button>

@@ -1,69 +1,190 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 @layer base {
   :root {
-    /* Light Mode - Stone Palette */
-    --background: 40 10% 98%; /* stone-50 (#fafaf9) */
-    --foreground: 40 15% 20%; /* stone-900 (#1c1917) */
-    --card: 40 10% 95%;
-    --card-foreground: 40 15% 20%;
-    --popover: 40 10% 95%;
-    --popover-foreground: 40 15% 20%;
-    --primary: 40 10% 55%;
-    --primary-foreground: 40 15% 20%;
-    --secondary: 40 10% 80%; /* Lightened for better contrast */
-    --secondary-foreground: 40 15% 20%; /* Darkened for contrast against secondary */
-    --muted: 40 10% 90%; /* Lightened for better contrast */
-    --muted-foreground: 40 10% 45%; /* Adjusted for better readability */
-    --accent: 40 10% 55%;
-    --accent-foreground: 40 15% 20%;
-    --destructive: 0 84.2% 60.2%;
+    color-scheme: light;
+    /* Light Mode - Warm Stone Paper */
+    --background: 40 18% 97%; /* #f9f8f6 */
+    --foreground: 30 12% 11%; /* #1f1c19 */
+    --card: 40 14% 94%; /* #f2f0ee */
+    --card-foreground: 30 12% 11%;
+    --popover: 40 18% 98%; /* #fbfaf8 */
+    --popover-foreground: 30 12% 11%;
+    --primary: 30 12% 14%; /* #28241f */
+    --primary-foreground: 40 18% 97%;
+    --secondary: 38 11% 88%; /* #e4e1dd */
+    --secondary-foreground: 30 12% 14%;
+    --muted: 38 11% 89%; /* #e6e4e0 */
+    --muted-foreground: 30 8% 36%; /* #635c54 */
+    --accent: 38 11% 88%;
+    --accent-foreground: 30 12% 11%;
+    --brand: 24 76% 38%; /* #ab5217 Warm Terracotta */
+    --brand-foreground: 40 18% 97%;
+    --destructive: 0 72% 45%; /* #c52020 */
     --destructive-foreground: 0 0% 98%;
-    --border: 40 10% 85%;
-    --input: 40 10% 85%;
-    --ring: 40 10% 35%;
+    --destructive-text: 0 72% 45%;
+    --status-live: 148 56% 28%; /* #1f6f45 */
+    --border: 35 12% 84%; /* #dcd7d0 */
+    --input: 32 9% 50%; /* #8b8074 */
+    --ring: 24 76% 38%;
     --radius: 0.5rem;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --chart-1: 24 76% 38%;
+    --chart-2: 148 56% 28%;
+    --chart-3: 30 12% 35%;
+    --chart-4: 38 65% 45%;
+    --chart-5: 0 72% 45%;
   }
 
   .dark {
-    /* Dark Mode - Inverted Stone Palette */
-    --background: 40 15% 20%; /* stone-900 (#1c1917) */
-    --foreground: 40 10% 98%; /* stone-50 (#fafaf9) */
-    --card: 40 15% 30%; /* stone-800 approximated */
-    --card-foreground: 40 10% 98%;
-    --popover: 40 15% 30%;
-    --popover-foreground: 40 10% 98%;
-    --primary: 40 10% 45%;
-    --primary-foreground: 40 10% 98%;
-    --secondary: 40 10% 60%;
-    --secondary-foreground: 40 10% 98%;
-    --muted: 40 10% 25%;
-    --muted-foreground: 40 10% 75%;
-    --accent: 40 10% 45%;
-    --accent-foreground: 40 10% 98%;
-    --destructive: 0 62.8% 30.6%;
+    color-scheme: dark;
+    /* Dark Mode - Warm Stone Charcoal */
+    --background: 24 10% 7%; /* #141110 */
+    --foreground: 38 14% 94%; /* #f2f0ee */
+    --card: 24 9% 11%; /* #1f1c1a */
+    --card-foreground: 38 14% 94%;
+    --popover: 24 9% 13%; /* #24211e */
+    --popover-foreground: 38 14% 94%;
+    --primary: 38 14% 92%; /* #edebe8 */
+    --primary-foreground: 24 10% 9%; /* #191615 */
+    --secondary: 24 8% 19%; /* #34302d */
+    --secondary-foreground: 38 14% 94%;
+    --muted: 24 8% 17%; /* #2f2b28 */
+    --muted-foreground: 34 8% 68%; /* #b4aea7 */
+    --accent: 24 8% 20%; /* #37322f */
+    --accent-foreground: 38 14% 94%;
+    --brand: 28 82% 62%; /* #ee994f Warm Terracotta */
+    --brand-foreground: 24 10% 7%;
+    --destructive: 0 68% 44%; /* #bc2424 */
     --destructive-foreground: 0 0% 98%;
-    --border: 40 10% 25%;
-    --input: 40 10% 25%;
-    --ring: 40 10% 65%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --destructive-text: 0 84% 70%; /* #f37272 */
+    --status-live: 148 58% 58%; /* #56d290 */
+    --border: 26 9% 19%; /* #342f2b */
+    --input: 30 8% 44%; /* #797067 */
+    --ring: 28 82% 62%;
+    --chart-1: 28 82% 62%;
+    --chart-2: 148 58% 58%;
+    --chart-3: 34 8% 68%;
+    --chart-4: 38 75% 60%;
+    --chart-5: 0 84% 70%;
   }
-}
-@layer base {
+
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scoped editorial styles for server-rendered sanitized HTML (Bio & Post Detail) */
+.article-prose {
+  @apply text-foreground/90 leading-relaxed;
+}
+
+.article-prose > * + * {
+  @apply mt-4;
+}
+
+.article-prose h1 {
+  @apply mt-8 text-2xl font-semibold tracking-tight text-foreground;
+}
+
+.article-prose h2 {
+  @apply mt-7 text-xl font-semibold tracking-tight text-foreground;
+}
+
+.article-prose h3 {
+  @apply mt-6 text-lg font-medium tracking-tight text-foreground;
+}
+
+.article-prose h4,
+.article-prose h5,
+.article-prose h6 {
+  @apply mt-5 text-base font-medium text-foreground;
+}
+
+.article-prose p {
+  @apply leading-relaxed text-muted-foreground;
+}
+
+.article-prose strong,
+.article-prose b {
+  @apply font-semibold text-foreground;
+}
+
+.article-prose a {
+  @apply text-foreground underline decoration-brand underline-offset-4 transition-colors hover:text-brand;
+}
+
+.article-prose ul {
+  @apply list-disc space-y-1.5 pl-6 text-muted-foreground;
+}
+
+.article-prose ol {
+  @apply list-decimal space-y-1.5 pl-6 text-muted-foreground;
+}
+
+.article-prose li {
+  @apply leading-relaxed;
+}
+
+.article-prose blockquote {
+  @apply border-l-2 border-brand pl-4 italic text-muted-foreground;
+}
+
+.article-prose code {
+  @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
+}
+
+.article-prose pre {
+  @apply overflow-x-auto rounded-lg border border-border bg-card p-4 font-mono text-sm text-foreground;
+}
+
+.article-prose pre code {
+  @apply bg-transparent p-0 text-inherit;
+}
+
+.article-prose hr {
+  @apply my-6 border-border;
+}
+
+.article-prose img {
+  @apply my-4 h-auto max-w-full rounded-lg border border-border;
 }

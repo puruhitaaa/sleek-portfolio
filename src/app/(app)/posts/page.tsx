@@ -1,19 +1,20 @@
-import { siteConfig } from "@/site"
-import PostList from "./_components/PostList"
-import { Metadata } from "next"
-import PostHeader from "./_components/PostHeader"
-import { Suspense } from "react"
-import { LoadSkeleton } from "./_components/LoadSkeleton"
+import { type Metadata } from "next";
+import { Suspense } from "react";
+import { siteConfig } from "@/site";
+import PostHeader from "./_components/PostHeader";
+import PostList from "./_components/PostList";
+import { LoadSkeleton } from "./_components/LoadSkeleton";
+
 export const metadata: Metadata = {
-  title: `Posts - ${siteConfig.name} Personal Site`,
-  description: `${siteConfig.name}'s personal posts.`,
+  title: `Posts - ${siteConfig.name}`,
+  description: `${siteConfig.name}'s articles and writing.`,
   icons: [{ rel: "icon", url: "/favicon.ico" }],
-}
+};
 
 export default function PostsPage() {
   return (
-    <div className='space-y-6'>
-      <h1 className='text-xl font-medium dark:text-zinc-100 text-zinc-900'>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-medium tracking-tight text-foreground">
         Posts ~
       </h1>
       <Suspense fallback={<LoadSkeleton />}>
@@ -21,5 +22,5 @@ export default function PostsPage() {
         <PostList />
       </Suspense>
     </div>
-  )
+  );
 }

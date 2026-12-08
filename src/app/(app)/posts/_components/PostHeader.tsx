@@ -2,22 +2,18 @@
 
 import PostFilters from "./PostFilters";
 import PostFormDialog from "./PostFormDialog";
-import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/auth-client";
 
 export default function PostHeader() {
   const { data: authData } = useSession();
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   return (
-    <div
-      className={cn({
-        "flex flex-col justify-between gap-4 sm:flex-row": authData?.session,
-      })}
-    >
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <PostFilters />
-      {authData?.session && authData?.user.role === "admin" ? (
-        <PostFormDialog mode="create" />
-      ) : null}
+      {isAdmin ? <PostFormDialog mode="create" /> : null}
     </div>
   );
 }

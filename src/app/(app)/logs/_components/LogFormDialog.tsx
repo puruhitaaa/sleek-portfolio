@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-
+import { Plus, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -29,11 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Pencil } from "lucide-react";
-import { useState } from "react";
-import { useQueryState } from "nuqs";
-import { toast } from "sonner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 
 const formSchema = z.object({
@@ -80,8 +78,6 @@ export default function LogFormDialog({
   trigger,
 }: LogFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [category] = useQueryState("category");
-  const [sort] = useQueryState("sort");
   const queryClient = useQueryClient();
 
   const form = useForm<FormData>({
@@ -93,12 +89,24 @@ export default function LogFormDialog({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        title: log?.title ?? "",
+        content: log?.content ?? "",
+        category: log?.category ?? "",
+      });
+    }
+  }, [open, log?.title, log?.content, log?.category, form]);
+
   const createMutation = useMutation({
     mutationFn: async (values: FormData) => {
       const { data, error } = await api.logs.post(values);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to create log",
         );
@@ -112,7 +120,6 @@ export default function LogFormDialog({
     onSuccess: (_, __, context) => {
       toast.dismiss(context.toastLoading);
       toast.success("Log created successfully");
-
       queryClient.invalidateQueries({ queryKey: ["logs", "list"] });
       form.reset();
       setOpen(false);
@@ -129,7 +136,9 @@ export default function LogFormDialog({
       const { data, error } = await api.logs({ id }).put(body);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update log",
         );
@@ -143,7 +152,6 @@ export default function LogFormDialog({
     onSuccess: (_, __, context) => {
       toast.dismiss(context.toastLoading);
       toast.success("Log updated successfully");
-
       queryClient.invalidateQueries({ queryKey: ["logs", "list"] });
       form.reset();
       setOpen(false);
@@ -154,35 +162,46 @@ export default function LogFormDialog({
     },
   });
 
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    form.formState.isSubmitting;
+
   async function onSubmit(values: FormData) {
-    mode === "create"
-      ? await createMutation.mutateAsync(values)
-      : await updateMutation.mutateAsync({ ...values, id: log?.id! });
+    if (mode === "create") {
+      await createMutation.mutateAsync(values);
+    } else if (log?.id) {
+      await updateMutation.mutateAsync({ ...values, id: log.id });
+    }
   }
 
   const defaultTrigger =
     mode === "create" ? (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         size="icon"
         variant="outline"
+        aria-label="Create new log"
+        title="Create new log"
       >
-        <Plus />
+        <Plus className="h-4 w-4" aria-hidden="true" />
       </Button>
     ) : (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         variant="ghost"
         size="icon"
+        aria-label="Edit log"
+        title="Edit log"
       >
-        <Pencil className="h-4 w-4" />
+        <Pencil className="h-4 w-4" aria-hidden="true" />
       </Button>
     );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
-      <DialogContent className="rounded-lg sm:max-w-[425px] dark:border-stone-800/90 dark:bg-stone-900">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Create New Log" : "Edit Log"}
@@ -209,19 +228,16 @@ export default function LogFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category.charAt(0).toUpperCase() + category.slice(1)}
+                      {categories.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat.charAt(0).toUpperCase() + cat.slice(1)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -247,11 +263,14 @@ export default function LogFormDialog({
                 </FormItem>
               )}
             />
-            <Button
-              type="submit"
-              className="dark:text-foreground w-full text-zinc-100"
-            >
-              {mode === "create" ? "Create" : "Save Changes"}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting
+                ? mode === "create"
+                  ? "Creating..."
+                  : "Saving..."
+                : mode === "create"
+                  ? "Create Log"
+                  : "Save Changes"}
             </Button>
           </form>
         </Form>

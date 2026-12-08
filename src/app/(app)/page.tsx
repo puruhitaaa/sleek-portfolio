@@ -22,16 +22,15 @@ export default async function Home() {
     : undefined;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <BioSection initialData={initialBio} />
 
-
-      <section>
+      <section aria-label="Listening activity">
         <SpotifyWidget />
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-medium text-zinc-900 dark:text-zinc-100">
+        <h2 className="text-lg font-medium tracking-tight text-foreground">
           Find me here ~
         </h2>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -41,10 +40,12 @@ export default async function Home() {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-col gap-2 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                className="group flex min-h-11 flex-col justify-center gap-0.5 rounded-md py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <span className="font-medium">{social.title}</span>
-                <span className="text-sm text-[initial] underline">
+                <span className="font-mono text-xs text-muted-foreground">
+                  {social.title}
+                </span>
+                <span className="break-words text-sm text-foreground underline decoration-border underline-offset-4 transition-colors group-hover:text-brand group-hover:decoration-brand">
                   {social.username}
                 </span>
               </a>

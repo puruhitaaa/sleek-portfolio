@@ -1,18 +1,22 @@
+"use client";
+
+import { useState } from "react";
 import { format } from "date-fns";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import Image from "next/image";
+import { Eye, EyeOff, MoreHorizontal, Pencil, Pin } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, MoreHorizontal, Pencil, Pin, Trash } from "lucide-react";
-import { toast } from "sonner";
+import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
+import { cn } from "@/lib/utils";
 import ProjectFormDialog from "./ProjectFormDialog";
 import { useSession } from "@/lib/auth-client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 import { isSafeHttpUrl } from "@/lib/security";
 
@@ -28,6 +32,7 @@ interface ProjectItemProps {
   isPublished?: boolean | null;
   createdAt: Date | string;
   updatedAt?: Date | string | null;
+  priority?: boolean;
 }
 
 export function ProjectItem(project: ProjectItemProps) {
@@ -41,18 +46,24 @@ export function ProjectItem(project: ProjectItemProps) {
     createdAt,
     isPinned,
     isPublished,
+    priority = false,
   } = project;
   const queryClient = useQueryClient();
+  const [expanded, setExpanded] = useState(false);
 
   const { data: authData } = useSession();
-  const isAdmin = Boolean(authData?.session && authData?.user?.role === "admin");
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   const deleteMutation = useMutation({
     mutationFn: async (input: { id: string }) => {
       const { data, error } = await api.projects({ id: input.id }).delete();
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to delete project",
         );
@@ -66,7 +77,6 @@ export function ProjectItem(project: ProjectItemProps) {
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.toastLoading);
       toast.success("Project deleted successfully");
-
       queryClient.invalidateQueries({ queryKey: ["projects", "list"] });
     },
     onError: (_, __, context) => {
@@ -80,7 +90,9 @@ export function ProjectItem(project: ProjectItemProps) {
       const { data, error } = await api.projects({ id: input.id }).pin.patch();
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to toggle pin",
         );
@@ -96,7 +108,6 @@ export function ProjectItem(project: ProjectItemProps) {
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.toastLoading);
       toast.success(`Project ${isPinned ? "unpinned" : "pinned"} successfully`);
-
       queryClient.invalidateQueries({ queryKey: ["projects", "list"] });
     },
     onError: (_, __, context) => {
@@ -104,14 +115,6 @@ export function ProjectItem(project: ProjectItemProps) {
       toast.error(`Failed to ${isPinned ? "unpin" : "pin"} project`);
     },
   });
-
-  const handleDeleteProject = async () => {
-    await deleteMutation.mutateAsync({ id: project.id });
-  };
-
-  const handleTogglePin = async () => {
-    await togglePinMutation.mutateAsync({ id: project.id });
-  };
 
   const togglePublishMutation = useMutation({
     mutationFn: async (input: { id: string }) => {
@@ -140,7 +143,6 @@ export function ProjectItem(project: ProjectItemProps) {
       toast.success(
         `Project ${isPublished ? "unpublished" : "published"} successfully`,
       );
-
       queryClient.invalidateQueries({ queryKey: ["projects", "list"] });
     },
     onError: (_, __, context) => {
@@ -151,105 +153,118 @@ export function ProjectItem(project: ProjectItemProps) {
     },
   });
 
-  const handleTogglePublish = async () => {
-    await togglePublishMutation.mutateAsync({ id: project.id });
-  };
+  const isLongDescription = description.length > 220;
 
   return (
-    <Card className="group rounded-lg border-stone-800/90 bg-stone-900/80">
-      <CardHeader className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="font-medium text-zinc-100 dark:text-foreground">
+    <Card className="group overflow-hidden rounded-lg border-border bg-card text-card-foreground shadow-none">
+      <div className="relative aspect-[2/1] w-full overflow-hidden border-b border-border bg-muted">
+        <Image
+          src={image}
+          alt={name}
+          fill
+          sizes="(max-width: 768px) 100vw, 720px"
+          priority={priority}
+          className="object-cover transition-all duration-300 [@media(hover:hover)]:grayscale [@media(hover:hover)]:group-hover:grayscale-0"
+        />
+      </div>
+
+      <CardHeader className="space-y-1.5 p-5 pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-medium tracking-tight text-foreground">
               {name}
-            </h3>
+            </h2>
             {isPinned && (
-              <Pin className="h-4 w-4 fill-yellow-500 text-yellow-500" />
+              <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-brand">
+                <Pin className="h-3 w-3" aria-hidden="true" />
+                <span>Pinned</span>
+              </span>
             )}
             {isAdmin && !isPublished && (
-              <span className="rounded bg-stone-800 px-1.5 py-0.5 text-xs text-zinc-400">
+              <span className="rounded border border-border bg-background px-2 py-0.5 font-mono text-xs text-muted-foreground">
                 Unpublished
               </span>
             )}
           </div>
-          <div
-            className={cn({
-              "flex items-center gap-3": isAdmin,
-            })}
-          >
-            <time className="text-sm text-zinc-400 dark:text-zinc-500">
-              {format(createdAt, "MMM d, yyyy")}
+
+          <div className="flex items-center gap-2">
+            <time className="font-mono text-xs tabular-nums text-muted-foreground">
+              {format(new Date(createdAt), "MMM d, yyyy")}
             </time>
             {isAdmin ? (
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <MoreHorizontal className="h-4 w-4 text-zinc-100 dark:text-foreground" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Project actions for ${name}`}
+                  >
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-40 border-stone-800 bg-stone-900">
-                  <div className="flex flex-col space-y-3">
+                <PopoverContent align="end" className="w-48 p-2">
+                  <div className="flex flex-col gap-1">
                     <Button
+                      type="button"
                       variant="ghost"
-                      className={cn(
-                        "grid w-full grid-cols-3 text-foreground text-zinc-400 hover:text-zinc-100",
-                        isPinned
-                          ? "bg-yellow-700 hover:bg-yellow-500"
-                          : "bg-blue-700 hover:bg-blue-500",
-                      )}
-                      onClick={handleTogglePin}
+                      size="sm"
+                      disabled={togglePinMutation.isPending}
+                      onClick={() =>
+                        void togglePinMutation.mutateAsync({ id: project.id })
+                      }
+                      className="w-full justify-start text-foreground"
                     >
                       <Pin
                         className={cn(
-                          "h-4 w-4 text-zinc-100 dark:text-foreground",
-                          isPinned && "fill-current",
+                          "h-4 w-4",
+                          isPinned && "fill-current text-brand",
                         )}
+                        aria-hidden="true"
                       />
-                      <span className="col-span-2 text-zinc-100 dark:text-foreground">
-                        {isPinned ? "Unpin" : "Pin"}
-                      </span>
+                      <span>{isPinned ? "Unpin" : "Pin"}</span>
                     </Button>
                     <Button
+                      type="button"
                       variant="ghost"
-                      className={cn(
-                        "grid w-full grid-cols-3 text-foreground text-zinc-400 hover:text-zinc-100",
-                        isPublished
-                          ? "bg-stone-700 hover:bg-stone-600"
-                          : "bg-green-700 hover:bg-green-500",
-                      )}
-                      onClick={handleTogglePublish}
+                      size="sm"
+                      disabled={togglePublishMutation.isPending}
+                      onClick={() =>
+                        void togglePublishMutation.mutateAsync({
+                          id: project.id,
+                        })
+                      }
+                      className="w-full justify-start text-foreground"
                     >
                       {isPublished ? (
-                        <EyeOff className="h-4 w-4 text-zinc-100 dark:text-foreground" />
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
                       ) : (
-                        <Eye className="h-4 w-4 text-zinc-100 dark:text-foreground" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span className="col-span-2 text-zinc-100 dark:text-foreground">
-                        {isPublished ? "Unpublish" : "Publish"}
-                      </span>
+                      <span>{isPublished ? "Unpublish" : "Publish"}</span>
                     </Button>
                     <ProjectFormDialog
                       mode="edit"
                       project={project}
                       trigger={
-                        <Button className="grid w-full grid-cols-3 bg-yellow-700 text-foreground text-zinc-400 hover:bg-yellow-500 hover:text-zinc-100">
-                          <Pencil className="h-4 w-4 text-zinc-100 dark:text-foreground" />
-                          <span className="col-span-2 text-zinc-100 dark:text-foreground">
-                            Update
-                          </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-start text-foreground"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                          <span>Edit</span>
                         </Button>
                       }
                     />
-                    <Button
-                      variant="ghost"
-                      className="grid w-full grid-cols-3 bg-red-700 text-foreground text-zinc-400 hover:bg-red-500 hover:text-zinc-100"
-                      onClick={handleDeleteProject}
-                    >
-                      <Trash className="h-4 w-4 text-zinc-100 dark:text-foreground" />
-                      <span className="col-span-2 text-zinc-100 dark:text-foreground">
-                        Delete
-                      </span>
-                    </Button>
+                    <ConfirmDeleteButton
+                      itemLabel="project"
+                      isPending={deleteMutation.isPending}
+                      onConfirm={async () => {
+                        await deleteMutation.mutateAsync({ id: project.id });
+                      }}
+                    />
                   </div>
                 </PopoverContent>
               </Popover>
@@ -257,24 +272,36 @@ export function ProjectItem(project: ProjectItemProps) {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Image
-          src={image}
-          alt={name}
-          width={800}
-          height={400}
-          className="max-h-[20rem] w-full rounded-lg object-cover grayscale transition-all duration-300 group-hover:grayscale-0"
-        />
-        <p className="truncate text-zinc-300 dark:text-zinc-400">
-          {description}
-        </p>
-        <div className="flex gap-4">
+
+      <CardContent className="space-y-4 p-5 pt-0">
+        <div className="space-y-1.5">
+          <p
+            className={cn(
+              "whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground",
+              isLongDescription && !expanded && "line-clamp-3",
+            )}
+          >
+            {description}
+          </p>
+          {isLongDescription && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              aria-expanded={expanded}
+              className="inline-flex min-h-9 items-center font-mono text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {expanded ? "Show less" : "Read full description"}
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-1">
           {websiteLink && isSafeHttpUrl(websiteLink) ? (
             <a
               href={websiteLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-zinc-400 dark:text-zinc-600"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
             >
               Website
             </a>
@@ -284,7 +311,7 @@ export function ProjectItem(project: ProjectItemProps) {
               href={githubLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-zinc-400 dark:text-zinc-600"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
             >
               GitHub
             </a>
@@ -294,7 +321,7 @@ export function ProjectItem(project: ProjectItemProps) {
               href={youtubeLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-zinc-400 dark:text-zinc-600"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
             >
               YouTube
             </a>

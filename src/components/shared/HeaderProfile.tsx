@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/eden";
@@ -12,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { fileToBase64 } from "@/components/minimal-tiptap/utils";
 import { toast } from "sonner";
 import { Edit3, Camera, Save, X, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 const DEFAULT_AVATAR = "/assets/images/home-pic.webp";
 
@@ -37,7 +37,9 @@ export default function HeaderProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(bioData?.name ?? siteConfig.name);
   const [roleDraft, setRoleDraft] = useState(bioData?.role ?? siteConfig.role);
-  const [avatarDraft, setAvatarDraft] = useState(bioData?.avatar ?? DEFAULT_AVATAR);
+  const [avatarDraft, setAvatarDraft] = useState(
+    bioData?.avatar ?? DEFAULT_AVATAR,
+  );
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   useEffect(() => {
@@ -49,11 +51,17 @@ export default function HeaderProfile() {
   }, [bioData]);
 
   const updateProfileMutation = useMutation({
-    mutationFn: async (values: { name: string; role: string; avatar: string }) => {
+    mutationFn: async (values: {
+      name: string;
+      role: string;
+      avatar: string;
+    }) => {
       const { data, error } = await api.bio.put(values);
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update profile",
         );
@@ -77,7 +85,9 @@ export default function HeaderProfile() {
     },
   });
 
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -99,8 +109,10 @@ export default function HeaderProfile() {
 
       setAvatarDraft(data.secure_url);
       toast.success("Avatar image uploaded");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to upload avatar");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to upload avatar";
+      toast.error(message);
     } finally {
       setIsUploadingImage(false);
     }
@@ -141,64 +153,63 @@ export default function HeaderProfile() {
 
   if (isEditing) {
     return (
-      <div className="space-y-3 rounded-xl border border-stone-800/90 bg-stone-900/60 p-3.5 backdrop-blur-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Edit Profile Info
+      <div className="space-y-4 rounded-lg border border-border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs font-medium text-muted-foreground">
+            Edit profile
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={handleCancel}
               disabled={updateProfileMutation.isPending || isUploadingImage}
-              className="h-7 px-2 text-xs text-zinc-400 hover:text-zinc-100"
             >
-              <X className="mr-1 h-3 w-3" />
-              Cancel
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cancel</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={handleSave}
               disabled={updateProfileMutation.isPending || isUploadingImage}
-              className="h-7 bg-zinc-100 px-2.5 text-xs text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-100 dark:text-zinc-900"
             >
               {updateProfileMutation.isPending ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <>
-                  <Save className="mr-1 h-3 w-3" />
-                  Save
-                </>
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
               )}
+              <span>{updateProfileMutation.isPending ? "Saving..." : "Save"}</span>
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {/* Avatar selector */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
-            <div
+            <button
+              type="button"
               onClick={() => !isUploadingImage && fileInputRef.current?.click()}
-              className="group relative h-14 w-14 cursor-pointer overflow-hidden rounded-full border border-stone-700 bg-stone-800"
+              disabled={isUploadingImage}
+              aria-label="Upload profile photo"
+              className="group relative h-14 w-14 overflow-hidden rounded-full border border-input bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             >
               <Image
                 src={avatarDraft || DEFAULT_AVATAR}
-                alt={nameDraft || "Avatar"}
+                alt={nameDraft || "Profile avatar"}
                 fill
+                sizes="56px"
                 className="object-cover"
                 unoptimized={avatarDraft.startsWith("http")}
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {isUploadingImage ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-white" />
+                  <Loader2 className="h-5 w-5 animate-spin text-foreground" aria-hidden="true" />
                 ) : (
-                  <Camera className="h-5 w-5 text-white" />
+                  <Camera className="h-5 w-5 text-foreground" aria-hidden="true" />
                 )}
-              </div>
-            </div>
+              </span>
+            </button>
             <input
               type="file"
               accept="image/*"
@@ -206,25 +217,37 @@ export default function HeaderProfile() {
               className="hidden"
               onChange={handleImageFileChange}
               disabled={isUploadingImage}
+              aria-label="Profile photo file input"
             />
           </div>
 
-          {/* Name & Role inputs */}
-          <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-zinc-400">Name</label>
+          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-name"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Name
+              </label>
               <Input
+                id="profile-name"
                 value={nameDraft}
                 onChange={(e) => setNameDraft(e.target.value)}
-                className="h-8 border-stone-800 bg-stone-900/90 text-sm text-zinc-100 focus-visible:ring-stone-700"
+                className="bg-background"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-zinc-400">Role / Title</label>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="profile-role"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Role / Title
+              </label>
               <Input
+                id="profile-role"
                 value={roleDraft}
                 onChange={(e) => setRoleDraft(e.target.value)}
-                className="h-8 border-stone-800 bg-stone-900/90 text-sm text-zinc-100 focus-visible:ring-stone-700"
+                className="bg-background"
               />
             </div>
           </div>
@@ -234,22 +257,27 @@ export default function HeaderProfile() {
   }
 
   return (
-    <div className="group flex items-center justify-between">
+    <div className="group flex items-center justify-between gap-4">
       <div className="flex items-center gap-4">
-        <div className="relative h-12 w-12 overflow-hidden rounded-full">
+        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
           <Image
             src={displayAvatar}
             alt={displayName}
             fill
-            className="rounded-full object-cover grayscale transition-all duration-300 group-hover:grayscale-0"
+            sizes="48px"
+            priority
+            className="rounded-full object-cover transition-all duration-300 [@media(hover:hover)]:grayscale [@media(hover:hover)]:group-hover:grayscale-0"
             unoptimized={displayAvatar.startsWith("http")}
           />
         </div>
         <div>
-          <h1 className="text-xl font-medium text-zinc-900 dark:text-zinc-100">
+          <Link
+            href="/"
+            className="block text-xl font-medium tracking-tight text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
             {displayName}
-          </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          </Link>
+          <p className="font-mono text-xs text-muted-foreground">
             {displayRole}
           </p>
         </div>
@@ -261,9 +289,9 @@ export default function HeaderProfile() {
           variant="outline"
           size="sm"
           onClick={() => setIsEditing(true)}
-          className="h-7 gap-1 border-stone-800/90 bg-stone-900/70 px-2.5 text-xs text-zinc-400 hover:bg-stone-800 hover:text-zinc-100"
+          className="gap-1.5"
         >
-          <Edit3 className="h-3 w-3" />
+          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Edit Profile</span>
         </Button>
       )}

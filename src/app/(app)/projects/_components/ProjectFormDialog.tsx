@@ -1,8 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Plus, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -21,12 +25,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Pencil } from "lucide-react";
-import { useState } from "react";
-import { useQueryState } from "nuqs";
-import { toast } from "sonner";
 import CustomImageUpload from "./CustomImageUploader";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 import { isSafeHttpUrl } from "@/lib/security";
 
@@ -72,7 +71,6 @@ export default function ProjectFormDialog({
   trigger,
 }: ProjectFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [sort] = useQueryState("sort");
   const queryClient = useQueryClient();
 
   const form = useForm<FormData>({
@@ -87,6 +85,28 @@ export default function ProjectFormDialog({
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: project?.name ?? "",
+        description: project?.description ?? "",
+        image: project?.image ?? "",
+        websiteLink: project?.websiteLink,
+        githubLink: project?.githubLink,
+        youtubeLink: project?.youtubeLink,
+      });
+    }
+  }, [
+    open,
+    project?.name,
+    project?.description,
+    project?.image,
+    project?.websiteLink,
+    project?.githubLink,
+    project?.youtubeLink,
+    form,
+  ]);
+
   const createMutation = useMutation({
     mutationFn: async (values: FormData) => {
       const { data, error } = await api.projects.post({
@@ -99,7 +119,9 @@ export default function ProjectFormDialog({
       });
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to create project",
         );
@@ -143,7 +165,9 @@ export default function ProjectFormDialog({
       });
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to update project",
         );
@@ -173,12 +197,17 @@ export default function ProjectFormDialog({
     },
   });
 
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    form.formState.isSubmitting;
+
   async function onSubmit(values: FormData) {
     if (mode === "create") {
       await createMutation.mutateAsync(values);
-    } else {
+    } else if (project?.id) {
       await updateMutation.mutateAsync({
-        id: project?.id!,
+        id: project.id,
         ...values,
       });
     }
@@ -187,26 +216,30 @@ export default function ProjectFormDialog({
   const defaultTrigger =
     mode === "create" ? (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         size="icon"
         variant="outline"
+        aria-label="Create new project"
+        title="Create new project"
       >
-        <Plus />
+        <Plus className="h-4 w-4" aria-hidden="true" />
       </Button>
     ) : (
       <Button
-        className="text-zinc-900 hover:text-zinc-100 dark:text-zinc-100 dark:hover:text-zinc-900"
+        type="button"
         variant="ghost"
         size="icon"
+        aria-label="Edit project"
+        title="Edit project"
       >
-        <Pencil className="h-4 w-4" />
+        <Pencil className="h-4 w-4" aria-hidden="true" />
       </Button>
     );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-lg sm:max-w-[425px] dark:border-stone-800/90 dark:bg-stone-900">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
             {mode === "create" ? "Create New Project" : "Edit Project"}
@@ -249,7 +282,7 @@ export default function ProjectFormDialog({
               name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Image URL</FormLabel>
+                  <FormLabel>Project Image</FormLabel>
                   <FormControl>
                     <CustomImageUpload
                       image={field.value}
@@ -268,9 +301,12 @@ export default function ProjectFormDialog({
                   <FormLabel>Website Link (Optional)</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter website URL"
+                      placeholder="https://example.com"
                       {...field}
-                      value={field.value!}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value || undefined)
+                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -285,9 +321,12 @@ export default function ProjectFormDialog({
                   <FormLabel>GitHub Link (Optional)</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter GitHub URL"
+                      placeholder="https://github.com/..."
                       {...field}
-                      value={field.value!}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value || undefined)
+                      }
                     />
                   </FormControl>
                   <FormMessage />
@@ -302,25 +341,26 @@ export default function ProjectFormDialog({
                   <FormLabel>YouTube Link (Optional)</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter YouTube URL"
+                      placeholder="https://youtube.com/..."
                       {...field}
-                      value={field.value!}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value || undefined)
+                      }
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <Button
-              disabled={
-                createMutation.isPending ||
-                updateMutation.isPending ||
-                form.formState.isSubmitting
-              }
-              type="submit"
-              className="dark:text-foreground w-full text-zinc-100"
-            >
-              {mode === "create" ? "Create" : "Save Changes"}
+            <Button disabled={isSubmitting} type="submit" className="w-full">
+              {isSubmitting
+                ? mode === "create"
+                  ? "Creating..."
+                  : "Saving..."
+                : mode === "create"
+                  ? "Create Project"
+                  : "Save Changes"}
             </Button>
           </form>
         </Form>

@@ -1,38 +1,26 @@
-"use client"
-
-import { format } from "date-fns"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { MinimalTiptapEditor } from "@/components/minimal-tiptap"
+import { format } from "date-fns";
 
 type PostDetailProps = {
-  title: string
-  content: string
-  createdAt: Date
-}
+  title: string;
+  contentHtml: string;
+  createdAt: Date;
+};
 
-export function PostDetail({ title, content, createdAt }: PostDetailProps) {
+export function PostDetail({ title, contentHtml, createdAt }: PostDetailProps) {
   return (
-    <Card className='bg-stone-900/80 border-stone-800/90 dark:text-foreground text-zinc-100'>
-      <CardHeader className='space-y-2'>
-        <div className='flex justify-between items-center'>
-          <h1 className='text-2xl font-medium'>{title}</h1>
-          <time className='text-sm dark:text-zinc-500 text-zinc-400'>
-            {format(createdAt, "MMM d, yyyy")}
-          </time>
-        </div>
-      </CardHeader>
-      <CardContent className='prose prose-invert max-w-none'>
-        <MinimalTiptapEditor
-          immediatelyRender={false}
-          value={content}
-          onChange={() => {}}
-          className='w-full'
-          editorContentClassName='p-3'
-          output='text'
-          editable={false}
-          editorClassName='focus:outline-none'
-        />
-      </CardContent>
-    </Card>
-  )
+    <article className="space-y-6 rounded-lg border border-border bg-card p-5 text-card-foreground sm:p-7">
+      <header className="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-baseline sm:justify-between">
+        <h1 className="text-2xl font-medium tracking-tight text-foreground">
+          {title}
+        </h1>
+        <time className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+          {format(createdAt, "MMM d, yyyy")}
+        </time>
+      </header>
+      <div
+        className="article-prose"
+        dangerouslySetInnerHTML={{ __html: contentHtml }}
+      />
+    </article>
+  );
 }

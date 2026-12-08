@@ -3,21 +3,17 @@
 import { useSession } from "@/lib/auth-client";
 import ProjectFilters from "./ProjectFilters";
 import ProjectFormDialog from "./ProjectFormDialog";
-import { cn } from "@/lib/utils";
 
 export default function ProjectHeader() {
   const { data: authData } = useSession();
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   return (
-    <div
-      className={cn({
-        "flex flex-col justify-between gap-4 sm:flex-row": authData?.session,
-      })}
-    >
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <ProjectFilters />
-      {authData?.session && authData?.user.role === "admin" ? (
-        <ProjectFormDialog mode="create" />
-      ) : null}
+      {isAdmin ? <ProjectFormDialog mode="create" /> : null}
     </div>
   );
 }

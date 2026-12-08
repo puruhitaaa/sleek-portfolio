@@ -1,17 +1,18 @@
+"use client";
+
 import { format } from "date-fns";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import LogFormDialog from "./LogFormDialog";
+import { Eye, EyeOff, MoreHorizontal, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, MoreHorizontal, Pencil, Trash } from "lucide-react";
-import { toast } from "sonner";
+import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
+import LogFormDialog from "./LogFormDialog";
 import { useSession } from "@/lib/auth-client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/eden";
 
 interface LogItemData {
@@ -33,14 +34,18 @@ export function LogItem({ log }: LogItemProps) {
   const queryClient = useQueryClient();
 
   const { data: authData } = useSession();
-  const isAdmin = Boolean(authData?.session && authData?.user?.role === "admin");
+  const isAdmin = Boolean(
+    authData?.session && authData?.user?.role === "admin",
+  );
 
   const deleteMutation = useMutation({
     mutationFn: async (input: { id: string }) => {
       const { data, error } = await api.logs({ id: input.id }).delete();
       if (error) {
         throw new Error(
-          typeof error.value === "object" && error.value && "message" in error.value
+          typeof error.value === "object" &&
+            error.value &&
+            "message" in error.value
             ? String(error.value.message)
             : "Failed to delete log",
         );
@@ -54,7 +59,6 @@ export function LogItem({ log }: LogItemProps) {
     onSuccess: (_, __, context) => {
       toast.dismiss(context?.toastLoading);
       toast.success("Log deleted successfully");
-
       queryClient.invalidateQueries({ queryKey: ["logs", "list"] });
     },
     onError: (_, __, context) => {
@@ -62,10 +66,6 @@ export function LogItem({ log }: LogItemProps) {
       toast.error("Failed to delete log");
     },
   });
-
-  const handleDelete = async () => {
-    await deleteMutation.mutateAsync({ id: log.id });
-  };
 
   const togglePublishMutation = useMutation({
     mutationFn: async (input: { id: string }) => {
@@ -92,7 +92,6 @@ export function LogItem({ log }: LogItemProps) {
       toast.success(
         `Log ${isPublished ? "unpublished" : "published"} successfully`,
       );
-
       queryClient.invalidateQueries({ queryKey: ["logs", "list"] });
     },
     onError: (_, __, context) => {
@@ -101,95 +100,90 @@ export function LogItem({ log }: LogItemProps) {
     },
   });
 
-  const handleTogglePublish = async () => {
-    await togglePublishMutation.mutateAsync({ id: log.id });
-  };
-
   return (
-    <Card className="rounded-lg border-stone-800/90 bg-stone-900/80">
-      <CardHeader className="space-y-2">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-zinc-400 dark:text-zinc-600">
-              {log.category}
+    <article className="space-y-2 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-foreground">
+            {log.category}
+          </span>
+          {isAdmin && !isPublished && (
+            <span className="rounded border border-border bg-card px-2 py-0.5 font-mono text-xs text-muted-foreground">
+              Unpublished
             </span>
-            {isAdmin && !isPublished && (
-              <span className="rounded bg-stone-800 px-1.5 py-0.5 text-xs text-zinc-400">
-                Unpublished
-              </span>
-            )}
-          </div>
-          <div
-            className={cn({
-              "flex items-center gap-3": isAdmin,
-            })}
-          >
-            <time className="text-sm text-zinc-400 dark:text-zinc-500">
-              {format(createdAt, "MMM d, yyyy")}
-            </time>
-            {isAdmin ? (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <MoreHorizontal className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-40 border-stone-800 bg-stone-900">
-                  <div className="flex flex-col space-y-3">
-                    <Button
-                      variant="ghost"
-                      className={cn(
-                        "text-foreground grid w-full grid-cols-3 text-zinc-400 hover:text-zinc-100",
-                        isPublished
-                          ? "bg-stone-700 hover:bg-stone-600"
-                          : "bg-green-700 hover:bg-green-500",
-                      )}
-                      onClick={handleTogglePublish}
-                    >
-                      {isPublished ? (
-                        <EyeOff className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                      ) : (
-                        <Eye className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                      )}
-                      <span className="dark:text-foreground col-span-2 text-zinc-100">
-                        {isPublished ? "Unpublish" : "Publish"}
-                      </span>
-                    </Button>
-                    <LogFormDialog
-                      mode="edit"
-                      log={log}
-                      trigger={
-                        <Button className="text-foreground grid w-full grid-cols-3 bg-yellow-700 text-zinc-400 hover:bg-yellow-500 hover:text-zinc-100">
-                          <Pencil className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                          <span className="dark:text-foreground col-span-2 text-zinc-100">
-                            Update
-                          </span>
-                        </Button>
-                      }
-                    />
-                    <Button
-                      variant="ghost"
-                      className="text-foreground grid w-full grid-cols-3 bg-red-700 text-zinc-400 hover:bg-red-500 hover:text-zinc-100"
-                      onClick={handleDelete}
-                    >
-                      <Trash className="dark:text-foreground h-4 w-4 text-zinc-100" />
-                      <span className="dark:text-foreground col-span-2 text-zinc-100">
-                        Delete
-                      </span>
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            ) : null}
-          </div>
+          )}
         </div>
-        <h3 className="dark:text-foreground font-medium text-zinc-100">
-          {title}
-        </h3>
-      </CardHeader>
-      <CardContent>
-        <p className="text-zinc-300 dark:text-zinc-400">{content}</p>
-      </CardContent>
-    </Card>
+
+        <div className="flex items-center gap-2">
+          <time className="font-mono text-xs tabular-nums text-muted-foreground">
+            {format(new Date(createdAt), "MMM d, yyyy")}
+          </time>
+          {isAdmin ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Log actions"
+                >
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-48 p-2">
+                <div className="flex flex-col gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={togglePublishMutation.isPending}
+                    onClick={() =>
+                      void togglePublishMutation.mutateAsync({ id: log.id })
+                    }
+                    className="w-full justify-start text-foreground"
+                  >
+                    {isPublished ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{isPublished ? "Unpublish" : "Publish"}</span>
+                  </Button>
+                  <LogFormDialog
+                    mode="edit"
+                    log={log}
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start text-foreground"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        <span>Edit</span>
+                      </Button>
+                    }
+                  />
+                  <ConfirmDeleteButton
+                    itemLabel="log"
+                    isPending={deleteMutation.isPending}
+                    onConfirm={async () => {
+                      await deleteMutation.mutateAsync({ id: log.id });
+                    }}
+                  />
+                </div>
+              </PopoverContent>
+            </Popover>
+          ) : null}
+        </div>
+      </div>
+
+      <h2 className="text-base font-medium tracking-tight text-foreground">
+        {title}
+      </h2>
+      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+        {content}
+      </p>
+    </article>
   );
 }
