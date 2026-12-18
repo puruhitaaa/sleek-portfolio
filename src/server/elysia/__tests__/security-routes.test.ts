@@ -20,6 +20,19 @@ const testEnv = {
   CV_SITE_SYNC_URL: undefined,
   CV_SITE_SYNC_SECRET: undefined,
   NEXT_PUBLIC_RESUME_URL: undefined,
+  GEMINI_API_KEY: undefined as string | undefined,
+  GEMINI_MODEL: "gemini-3.5-flash-lite" as const,
+  GEMINI_DECISION_MODEL: "gemini-decision-2" as const,
+  TURNSTILE_SECRET: undefined as string | undefined,
+  TURNSTILE_HOSTNAMES: undefined as string | undefined,
+  TRUSTED_PROXY_PROVIDER: "vercel" as const,
+  CHAT_IP_RPM: 5,
+  CHAT_IP_RPD: 25,
+  CHAT_ENDPOINT_IP_RPM: 12,
+  CHAT_ENDPOINT_IP_RPD: 60,
+  CHAT_GLOBAL_RPM: 10,
+  CHAT_GLOBAL_RPD: 250,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: undefined as string | undefined,
 };
 
 mock.module("@/env", () => ({ env: testEnv }));

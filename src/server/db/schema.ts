@@ -162,4 +162,19 @@ export const bio = pgTable("bio", {
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
 
+export const chatRateLimits = pgTable(
+  "chat_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => ({
+    resetAtIdx: index("Chat_rate_limits_reset_at_idx").on(table.resetAt),
+  }),
+);
+
 

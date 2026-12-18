@@ -1,3 +1,8 @@
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
+
+export type TrustedProxyProvider = "vercel" | "cloudflare" | "none";
+
 export interface RateLimitOptions {
   limit: number;
   windowMs: number;
@@ -77,20 +82,115 @@ class InMemorySlidingWindowLimiter {
 
 export const memoryRateLimiter = new InMemorySlidingWindowLimiter();
 
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+function sanitizeCandidateIp(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim();
+  if (!candidate || candidate.includes("%")) return null;
+
+  if (candidate.startsWith("[") && candidate.includes("]")) {
+    return null;
   }
 
-  const realIp = request.headers.get("x-real-ip")?.trim();
+  // Strip IPv4-mapped IPv6 prefix (e.g. ::ffff:203.0.113.10 -> 203.0.113.10)
+  const lower = candidate.toLowerCase();
+  if (lower.startsWith("::ffff:")) {
+    const mapped = candidate.slice(7);
+    if (isIP(mapped) === 4) {
+      candidate = mapped;
+    }
+  }
+
+  const version = isIP(candidate);
+  if (version === 0) return null;
+  return version === 6 ? candidate.toLowerCase() : candidate;
+}
+
+export function getClientIp(
+  request: Request,
+  provider: TrustedProxyProvider = "vercel",
+): string {
+  if (provider === "none") {
+    return "unknown";
+  }
+
+  if (provider === "cloudflare") {
+    return sanitizeCandidateIp(request.headers.get("cf-connecting-ip")) ?? "unknown";
+  }
+
+  // Vercel overwrites x-vercel-forwarded-for and x-real-ip at the edge.
+  // Never trust client-supplied multi-hop x-forwarded-for directly.
+  const vercelForwarded = request.headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const first = vercelForwarded.split(",")[0]?.trim();
+    const valid = sanitizeCandidateIp(first);
+    if (valid) return valid;
+  }
+
+  const realIp = sanitizeCandidateIp(request.headers.get("x-real-ip"));
   if (realIp) return realIp;
 
-  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
-
   return "unknown";
+}
+
+function expandIpv6(ip: string): string[] | null {
+  const normalized = ip.toLowerCase();
+  const halves = normalized.split("::");
+  if (halves.length > 2) return null;
+
+  const parseSide = (side: string): string[] | null => {
+    if (!side) return [];
+    const parts = side.split(":");
+    const result: string[] = [];
+    for (const part of parts) {
+      if (part.includes(".")) {
+        if (isIP(part) !== 4) return null;
+        const octets = part.split(".").map((n) => Number.parseInt(n, 10));
+        if (octets.length !== 4 || octets.some((n) => Number.isNaN(n))) {
+          return null;
+        }
+        const hi = ((octets[0]! << 8) | octets[1]!).toString(16).padStart(4, "0");
+        const lo = ((octets[2]! << 8) | octets[3]!).toString(16).padStart(4, "0");
+        result.push(hi, lo);
+      } else {
+        if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+        result.push(part.padStart(4, "0"));
+      }
+    }
+    return result;
+  };
+
+  if (halves.length === 1) {
+    const groups = parseSide(halves[0] ?? "");
+    return groups && groups.length === 8 ? groups : null;
+  }
+
+  const left = parseSide(halves[0] ?? "");
+  const right = parseSide(halves[1] ?? "");
+  if (!left || !right) return null;
+  const missing = 8 - (left.length + right.length);
+  if (missing < 1) return null;
+  return [...left, ...Array<string>(missing).fill("0000"), ...right];
+}
+
+export function normalizeIpForRateLimit(ip: string): string {
+  const cleaned = sanitizeCandidateIp(ip);
+  if (!cleaned) return "unknown";
+  if (isIP(cleaned) === 4) return cleaned;
+
+  const groups = expandIpv6(cleaned);
+  if (!groups) return cleaned;
+
+  const prefix = groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+/, "") || "0");
+  return `${prefix.join(":")}::/64`;
+}
+
+export function hashClientIp(ip: string, secret: string): string {
+  return createHmac("sha256", secret)
+    .update(`chat-ip-v1:${ip}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 export function checkRateLimit(

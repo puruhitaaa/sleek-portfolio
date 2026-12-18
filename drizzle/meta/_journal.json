@@ -36,6 +36,13 @@
       "when": 1787197641927,
       "tag": "0004_quick_venom",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797637253858,
+      "tag": "0005_chat_rate_limits",
+      "breakpoints": true
     }
   ]
 }

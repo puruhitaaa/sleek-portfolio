@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { getClientIp, memoryRateLimiter } from "../ratelimit";
+import {
+  getClientIp,
+  hashClientIp,
+  memoryRateLimiter,
+  normalizeIpForRateLimit,
+} from "../ratelimit";
 import {
   extractCloudinaryPublicId,
   isSafeAvatarUrl,
@@ -198,17 +203,73 @@ describe("security helpers", () => {
       expect(afterWindow.success).toBe(true);
     });
 
-    test("getClientIp parses forwarding headers safely", () => {
-      const req = new Request("http://localhost/api/test", {
+    test("getClientIp parses forwarding headers safely per proxy provider", () => {
+      const vercelReq = new Request("http://localhost/api/test", {
         headers: {
-          "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+          "x-forwarded-for": "192.0.2.99, 10.0.0.1",
+          "x-vercel-forwarded-for": "203.0.113.10",
           "x-real-ip": "198.51.100.2",
         },
       });
-      expect(getClientIp(req)).toBe("203.0.113.10");
+      expect(getClientIp(vercelReq)).toBe("203.0.113.10");
+      expect(getClientIp(vercelReq, "vercel")).toBe("203.0.113.10");
 
-      const req2 = new Request("http://localhost/api/test");
-      expect(getClientIp(req2)).toBe("unknown");
+      const vercelFallbackReq = new Request("http://localhost/api/test", {
+        headers: {
+          "x-forwarded-for": "192.0.2.99",
+          "x-real-ip": "198.51.100.2",
+        },
+      });
+      expect(getClientIp(vercelFallbackReq, "vercel")).toBe("198.51.100.2");
+
+      const xffOnlyReq = new Request("http://localhost/api/test", {
+        headers: {
+          "x-forwarded-for": "192.0.2.99, 10.0.0.1",
+        },
+      });
+      expect(getClientIp(xffOnlyReq, "vercel")).toBe("unknown");
+
+      const cfReq = new Request("http://localhost/api/test", {
+        headers: {
+          "cf-connecting-ip": "::ffff:203.0.113.55",
+          "x-vercel-forwarded-for": "198.51.100.2",
+        },
+      });
+      expect(getClientIp(cfReq, "cloudflare")).toBe("203.0.113.55");
+      expect(getClientIp(cfReq, "none")).toBe("unknown");
+
+      const badReq = new Request("http://localhost/api/test", {
+        headers: {
+          "x-vercel-forwarded-for": "203.0.113.10:8080",
+          "x-real-ip": "fe80::1%eth0",
+        },
+      });
+      expect(getClientIp(badReq, "vercel")).toBe("unknown");
+
+      const emptyReq = new Request("http://localhost/api/test");
+      expect(getClientIp(emptyReq)).toBe("unknown");
+    });
+
+    test("normalizeIpForRateLimit collapses IPv6 to /64 and hashClientIp is deterministic HMAC", () => {
+      expect(normalizeIpForRateLimit("203.0.113.10")).toBe("203.0.113.10");
+      expect(normalizeIpForRateLimit("::ffff:203.0.113.10")).toBe(
+        "203.0.113.10",
+      );
+      expect(normalizeIpForRateLimit("2001:0db8:0000:0001::1")).toBe(
+        "2001:db8:0:1::/64",
+      );
+      expect(normalizeIpForRateLimit("2001:db8:0:1:abcd::9999")).toBe(
+        "2001:db8:0:1::/64",
+      );
+      expect(normalizeIpForRateLimit("not-an-ip")).toBe("unknown");
+
+      const h1 = hashClientIp("203.0.113.10", "secret-1");
+      const h2 = hashClientIp("203.0.113.10", "secret-1");
+      const h3 = hashClientIp("203.0.113.10", "secret-2");
+      expect(h1.length).toBe(32);
+      expect(h1).toBe(h2);
+      expect(h1).not.toBe(h3);
+      expect(h1).not.toContain("203.0.113.10");
     });
   });
 });

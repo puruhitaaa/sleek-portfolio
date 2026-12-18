@@ -1,6 +1,7 @@
 import { app } from "@/server/elysia";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export const GET = app.handle;
 export const POST = app.handle;

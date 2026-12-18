@@ -31,6 +31,31 @@ export const env = createEnv({
       )
       .optional(),
     CV_SITE_SYNC_SECRET: z.string().min(1).optional(),
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z
+      .enum([
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-helium",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+      ])
+      .default("gemini-3.5-flash-lite"),
+    GEMINI_DECISION_MODEL: z
+      .enum(["gemini-decision-2", "gemini-decision-1", "off"])
+      .default("gemini-decision-2"),
+    TURNSTILE_SECRET: z.string().min(1).optional(),
+    TURNSTILE_HOSTNAMES: z.string().min(1).optional(),
+    TRUSTED_PROXY_PROVIDER: z
+      .enum(["vercel", "cloudflare", "none"])
+      .default("vercel"),
+    CHAT_IP_RPM: z.coerce.number().int().min(1).max(60).default(5),
+    CHAT_IP_RPD: z.coerce.number().int().min(1).max(500).default(25),
+    CHAT_ENDPOINT_IP_RPM: z.coerce.number().int().min(1).max(120).default(12),
+    CHAT_ENDPOINT_IP_RPD: z.coerce.number().int().min(1).max(1000).default(60),
+    CHAT_GLOBAL_RPM: z.coerce.number().int().min(1).max(200).default(10),
+    CHAT_GLOBAL_RPD: z.coerce.number().int().min(1).max(5000).default(250),
   },
 
   /**
@@ -48,6 +73,7 @@ export const env = createEnv({
       .url()
       .refine((url) => /^https?:\/\//.test(url), "Must be an HTTP(S) URL")
       .optional(),
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   },
 
   /**
@@ -69,6 +95,18 @@ export const env = createEnv({
     CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
     CV_SITE_SYNC_URL: process.env.CV_SITE_SYNC_URL,
     CV_SITE_SYNC_SECRET: process.env.CV_SITE_SYNC_SECRET,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GEMINI_MODEL: process.env.GEMINI_MODEL,
+    GEMINI_DECISION_MODEL: process.env.GEMINI_DECISION_MODEL,
+    TURNSTILE_SECRET: process.env.TURNSTILE_SECRET,
+    TURNSTILE_HOSTNAMES: process.env.TURNSTILE_HOSTNAMES,
+    TRUSTED_PROXY_PROVIDER: process.env.TRUSTED_PROXY_PROVIDER,
+    CHAT_IP_RPM: process.env.CHAT_IP_RPM,
+    CHAT_IP_RPD: process.env.CHAT_IP_RPD,
+    CHAT_ENDPOINT_IP_RPM: process.env.CHAT_ENDPOINT_IP_RPM,
+    CHAT_ENDPOINT_IP_RPD: process.env.CHAT_ENDPOINT_IP_RPD,
+    CHAT_GLOBAL_RPM: process.env.CHAT_GLOBAL_RPM,
+    CHAT_GLOBAL_RPD: process.env.CHAT_GLOBAL_RPD,
     NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT:
       process.env.NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT,
     NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION:
@@ -78,6 +116,7 @@ export const env = createEnv({
     NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION:
       process.env.NEXT_PUBLIC_BETTER_AUTH_URL_PRODUCTION,
     NEXT_PUBLIC_RESUME_URL: process.env.NEXT_PUBLIC_RESUME_URL,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

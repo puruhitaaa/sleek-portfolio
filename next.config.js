@@ -9,14 +9,17 @@ const isProd = process.env.NODE_ENV === "production";
 const contentSecurityPolicy = [
   "default-src 'self'",
   isProd
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net",
+    ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
   isProd
     ? "style-src 'self' 'unsafe-inline'"
     : "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://coverartarchive.org https://archive.org https://*.archive.org",
   "font-src 'self' data:",
-  isProd ? "connect-src 'self' blob:" : "connect-src 'self' blob: ws: wss:",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  isProd
+    ? "connect-src 'self' blob: https://challenges.cloudflare.com"
+    : "connect-src 'self' blob: ws: wss: https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",
