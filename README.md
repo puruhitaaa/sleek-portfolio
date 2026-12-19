@@ -100,6 +100,42 @@ The application will be available at `http://localhost:3000`.
 - `npm run db:push` - Push schema to database
 - `npm run db:studio` - Open Drizzle Studio for database management
 
+## MCP Server (AI Coding Agents)
+
+This app exposes a stateless, remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server over Streamable HTTP at `/api/mcp` so AI coding agents can query and mutate portfolio content (`posts`, `projects`, `logs`, `bio`, `guestbook` comments, `cv_site_sync_outbox`, Cloudinary media, safe user listing, and live portfolio stats).
+
+1. Generate and set `MCP_API_KEY` (at least 32 characters) in your local `.env` and Vercel environment variables:
+
+```bash
+openssl rand -base64 36
+```
+
+When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails closed with HTTP `503`. Set `ADMIN_EMAIL` if multiple admin users exist and you want to use `create_guestbook_comment` / `update_guestbook_comment`. If connecting from a browser-based client (such as MCP Inspector), include its origin in `CORS_ALLOWED_ORIGINS`.
+
+2. Connect an MCP client using remote Streamable HTTP (for production `https://<your-domain>/api/mcp` or local `http://localhost:3000/api/mcp`):
+
+```json
+{
+  "mcpServers": {
+    "portfolio": {
+      "url": "https://<your-domain>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <MCP_API_KEY>"
+      }
+    }
+  }
+}
+```
+
+### Key MCP Notes
+
+- **Protocol compatibility**: Supports both MCP `2026-07-28` and `2025-xx-xx` Streamable HTTP clients statelessly with JSON responses (no Redis required).
+- **Draft by default**: `create_post`, `create_project`, and `create_log` create drafts (`isPublished: false`) unless you explicitly pass `isPublished: true`.
+- **Safety & confirmation**: All 6 permanent `delete_*` tools require `confirm: true`. HTML content for posts and bio is sanitized server-side.
+- **Image upload limit**: `upload_image` caps decoded uploads at **2.5 MB** (PNG/JPEG/WEBP/GIF) to stay within Vercel's 4.5 MB request body ceiling.
+- **Excluded tables**: Raw SQL, user role/account writes, `chat_rate_limits`, and Better Auth secret tables (`session`, `account`, `verification`) are not exposed.
+- **Resources**: Read `portfolio://conventions` for table formats, HTML allowlists, standard log categories, and allowed `next/image` hosts; `portfolio://bio` and `portfolio://stats` expose live snapshots.
+
 ## Tech Stack
 
 - [Next.js](https://nextjs.org) - React framework
