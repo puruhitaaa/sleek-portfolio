@@ -13,13 +13,8 @@ export default function ChatWidget() {
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const handleToggle = () => {
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setHasOpened(true);
-      }
-      return next;
-    });
+    setHasOpened(true);
+    setIsOpen((prev) => !prev);
   };
 
   const handleClose = React.useCallback((returnFocus: boolean) => {
