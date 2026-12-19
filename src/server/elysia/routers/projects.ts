@@ -1,37 +1,14 @@
-import { Elysia, status, t } from "elysia";
-import { and, eq } from "drizzle-orm";
-import { createHash } from "crypto";
-import { projects } from "@/server/db/schema";
-import { env } from "@/env";
-import { extractCloudinaryPublicId, isSafeHttpUrl } from "@/lib/security";
-import { syncProjectWithOutbox } from "@/server/cv-site-sync";
+import { Elysia, t } from "elysia";
+import {
+  createProject,
+  deleteProject,
+  listProjects,
+  toggleProjectPin,
+  toggleProjectPublish,
+  updateProject,
+} from "@/server/services/projects";
 import { authPlugin, isUserAdmin } from "../context";
-import { buildPinnedPagination } from "../utils/pinned-pagination";
-
-interface CloudinaryDeleteResponse {
-  result: string;
-}
-
-function validateProjectUrls(input: {
-  image: string;
-  websiteLink?: string | null;
-  githubLink?: string | null;
-  youtubeLink?: string | null;
-}): string | null {
-  if (!isSafeHttpUrl(input.image)) {
-    return "Image URL must use http or https protocol";
-  }
-  for (const [label, value] of [
-    ["Website link", input.websiteLink],
-    ["GitHub link", input.githubLink],
-    ["YouTube link", input.youtubeLink],
-  ] as const) {
-    if (value !== undefined && value !== null && !isSafeHttpUrl(value)) {
-      return `${label} must use http or https protocol`;
-    }
-  }
-  return null;
-}
+import { mapServiceError } from "../utils/service-error";
 
 export const projectsRouter = new Elysia({ prefix: "/projects" })
   .use(authPlugin)
@@ -39,68 +16,24 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
     "/",
     async ({ db, query, user, set }) => {
       set.headers["cache-control"] = "no-store";
-      const limit = query.limit
-        ? Math.min(Math.max(Number(query.limit), 1), 100)
-        : 10;
-      const { cursor, sort = "newest" } = query;
-
       const canViewUnpublished = isUserAdmin(user);
-      const filters = [];
 
-      if (!canViewUnpublished) {
-        filters.push(eq(projects.isPublished, true));
-      }
-
-      let cursorProject:
-        | { id: string; createdAt: Date; isPinned: boolean | null }
-        | undefined;
-
-      if (cursor) {
-        const cursorWhere = canViewUnpublished
-          ? eq(projects.id, cursor)
-          : and(eq(projects.id, cursor), eq(projects.isPublished, true));
-
-        cursorProject = await db
-          .select({
-            id: projects.id,
-            createdAt: projects.createdAt,
-            isPinned: projects.isPinned,
-          })
-          .from(projects)
-          .where(cursorWhere)
-          .limit(1)
-          .then((res) => res[0]);
-      }
-
-      const { sortOrder, cursorCondition } = buildPinnedPagination(
+      const result = await listProjects(
         {
-          id: projects.id,
-          createdAt: projects.createdAt,
-          isPinned: projects.isPinned,
+          limit: query.limit ? Number(query.limit) : 10,
+          cursor: query.cursor,
+          sort: query.sort ?? "newest",
+          status: canViewUnpublished ? "all" : "published",
+          includeUnpublished: canViewUnpublished,
         },
-        sort,
-        cursorProject,
+        db,
       );
 
-      if (cursorCondition) {
-        filters.push(cursorCondition);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const items = await db
-        .select()
-        .from(projects)
-        .where(filters.length ? and(...filters) : undefined)
-        .orderBy(...sortOrder)
-        .limit(limit + 1);
-
-      let nextCursor: string | undefined = undefined;
-      if (items.length > limit) {
-        items.pop();
-        const lastItem = items[items.length - 1];
-        nextCursor = lastItem?.id;
-      }
-
-      return { items, nextCursor };
+      return result.data;
     },
     {
       query: t.Object({
@@ -117,24 +50,19 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .post(
     "/",
     async ({ db, body }) => {
-      const urlError = validateProjectUrls(body);
-      if (urlError) {
-        return status(400, { message: urlError });
-      }
-
-      const [project] = await db
-        .insert(projects)
-        .values({
+      const result = await createProject(
+        {
           ...body,
           isPublished: true,
-        })
-        .returning();
+        },
+        db,
+      );
 
-      if (project) {
-        await syncProjectWithOutbox("upsert", project);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      return project;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -158,30 +86,14 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .put(
     "/:id",
     async ({ db, params, body }) => {
-      const { id } = params;
       const { imageUrl: _imageUrl, ...updateData } = body;
+      const result = await updateProject(params.id, updateData, db);
 
-      const urlError = validateProjectUrls(updateData);
-      if (urlError) {
-        return status(400, { message: urlError });
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedProject] = await db
-        .update(projects)
-        .set({
-          ...updateData,
-          updatedAt: new Date(),
-        })
-        .where(eq(projects.id, id))
-        .returning();
-
-      if (!updatedProject) {
-        return status(404, { message: "Project not found" });
-      }
-
-      await syncProjectWithOutbox("upsert", updatedProject);
-
-      return updatedProject;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -209,32 +121,12 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .patch(
     "/:id/pin",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const project = await db
-        .select({ isPinned: projects.isPinned })
-        .from(projects)
-        .where(eq(projects.id, id))
-        .then((res) => res[0]);
-
-      if (!project) {
-        return status(404, { message: "Project not found" });
+      const result = await toggleProjectPin(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedProject] = await db
-        .update(projects)
-        .set({
-          isPinned: !project.isPinned,
-          updatedAt: new Date(),
-        })
-        .where(eq(projects.id, id))
-        .returning();
-
-      if (updatedProject) {
-        await syncProjectWithOutbox("upsert", updatedProject);
-      }
-
-      return updatedProject;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -247,32 +139,12 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .patch(
     "/:id/publish",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const project = await db
-        .select({ isPublished: projects.isPublished })
-        .from(projects)
-        .where(eq(projects.id, id))
-        .then((res) => res[0]);
-
-      if (!project) {
-        return status(404, { message: "Project not found" });
+      const result = await toggleProjectPublish(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedProject] = await db
-        .update(projects)
-        .set({
-          isPublished: !project.isPublished,
-          updatedAt: new Date(),
-        })
-        .where(eq(projects.id, id))
-        .returning();
-
-      if (updatedProject) {
-        await syncProjectWithOutbox("upsert", updatedProject);
-      }
-
-      return updatedProject;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -285,69 +157,12 @@ export const projectsRouter = new Elysia({ prefix: "/projects" })
   .delete(
     "/:id",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const [deletedProject] = await db
-        .delete(projects)
-        .where(eq(projects.id, id))
-        .returning();
-
-      if (!deletedProject) {
-        return status(404, { message: "Project not found" });
+      const result = await deleteProject(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      await syncProjectWithOutbox("delete", id);
-
-      const imageId = extractCloudinaryPublicId(
-        deletedProject.image,
-        "projects",
-      );
-      if (imageId) {
-        const timestamp = Math.floor(Date.now() / 1000).toString();
-        const signatureString = `public_id=${imageId}&timestamp=${timestamp}${env.CLOUDINARY_API_SECRET}`;
-        const signature = createHash("sha1")
-          .update(signatureString)
-          .digest("hex");
-
-        const formData = new URLSearchParams();
-        formData.append("public_id", imageId);
-        formData.append("signature", signature);
-        formData.append("api_key", env.CLOUDINARY_API_KEY);
-        formData.append("timestamp", timestamp);
-
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5_000);
-
-        try {
-          const response = await fetch(
-            `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/destroy`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-              },
-              body: formData,
-              signal: controller.signal,
-            },
-          );
-          const result = (await response.json()) as CloudinaryDeleteResponse;
-
-          if (result.result !== "ok") {
-            console.error(
-              `Cloudinary cleanup failed after deleting project ${id}: ${result.result}`,
-            );
-          }
-        } catch (err: unknown) {
-          console.error(
-            `Cloudinary cleanup failed after deleting project ${id}:`,
-            err,
-          );
-        } finally {
-          clearTimeout(timeout);
-        }
-      }
-
-      return { success: true };
+      return result.data;
     },
     {
       isAdmin: true,

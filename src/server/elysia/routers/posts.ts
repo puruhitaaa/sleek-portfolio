@@ -1,9 +1,15 @@
-import { Elysia, status, t } from "elysia";
-import { and, eq } from "drizzle-orm";
-import { sanitizePostHtml } from "@/lib/security";
-import { posts } from "@/server/db/schema";
+import { Elysia, t } from "elysia";
+import {
+  createPost,
+  deletePost,
+  getPostById,
+  listPosts,
+  togglePostPin,
+  togglePostPublish,
+  updatePost,
+} from "@/server/services/posts";
 import { authPlugin, isUserAdmin } from "../context";
-import { buildPinnedPagination } from "../utils/pinned-pagination";
+import { mapServiceError } from "../utils/service-error";
 
 export const postsRouter = new Elysia({ prefix: "/posts" })
   .use(authPlugin)
@@ -11,68 +17,24 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     "/",
     async ({ db, query, user, set }) => {
       set.headers["cache-control"] = "no-store";
-      const limit = query.limit
-        ? Math.min(Math.max(Number(query.limit), 1), 100)
-        : 10;
-      const { cursor, sort = "newest" } = query;
-
       const canViewUnpublished = isUserAdmin(user);
-      const filters = [];
 
-      if (!canViewUnpublished) {
-        filters.push(eq(posts.isPublished, true));
-      }
-
-      let cursorPost:
-        | { id: string; createdAt: Date; isPinned: boolean | null }
-        | undefined;
-
-      if (cursor) {
-        const cursorWhere = canViewUnpublished
-          ? eq(posts.id, cursor)
-          : and(eq(posts.id, cursor), eq(posts.isPublished, true));
-
-        cursorPost = await db
-          .select({
-            id: posts.id,
-            createdAt: posts.createdAt,
-            isPinned: posts.isPinned,
-          })
-          .from(posts)
-          .where(cursorWhere)
-          .limit(1)
-          .then((res) => res[0]);
-      }
-
-      const { sortOrder, cursorCondition } = buildPinnedPagination(
+      const result = await listPosts(
         {
-          id: posts.id,
-          createdAt: posts.createdAt,
-          isPinned: posts.isPinned,
+          limit: query.limit ? Number(query.limit) : 10,
+          cursor: query.cursor,
+          sort: query.sort ?? "newest",
+          status: canViewUnpublished ? "all" : "published",
+          includeUnpublished: canViewUnpublished,
         },
-        sort,
-        cursorPost,
+        db,
       );
 
-      if (cursorCondition) {
-        filters.push(cursorCondition);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const items = await db
-        .select()
-        .from(posts)
-        .where(filters.length ? and(...filters) : undefined)
-        .orderBy(...sortOrder)
-        .limit(limit + 1);
-
-      let nextCursor: string | undefined = undefined;
-      if (items.length > limit) {
-        items.pop();
-        const lastItem = items[items.length - 1];
-        nextCursor = lastItem?.id;
-      }
-
-      return { items, nextCursor };
+      return result.data;
     },
     {
       query: t.Object({
@@ -90,20 +52,18 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
     "/:id",
     async ({ db, params, user, set }) => {
       set.headers["cache-control"] = "no-store";
-      const { id } = params;
 
-      const post = await db
-        .select()
-        .from(posts)
-        .where(eq(posts.id, id))
-        .limit(1)
-        .then((res) => res[0]);
+      const result = await getPostById(
+        params.id,
+        { includeUnpublished: isUserAdmin(user) },
+        db,
+      );
 
-      if (!post || (!post.isPublished && !isUserAdmin(user))) {
-        return status(404, { message: "Post not found" });
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      return post;
+      return result.data;
     },
     {
       params: t.Object({
@@ -114,21 +74,20 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   .post(
     "/",
     async ({ db, body }) => {
-      const sanitizedContent = sanitizePostHtml(body.content);
-      if (!sanitizedContent.trim()) {
-        return status(400, { message: "Content cannot be empty" });
+      const result = await createPost(
+        {
+          title: body.title,
+          content: body.content,
+          isPublished: true,
+        },
+        db,
+      );
+
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [post] = await db
-        .insert(posts)
-        .values({
-          title: body.title,
-          content: sanitizedContent,
-          isPublished: true,
-        })
-        .returning();
-
-      return post;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -142,35 +101,20 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   .put(
     "/:id",
     async ({ db, params, body }) => {
-      const { id } = params;
-
-      const existingPost = await db
-        .select()
-        .from(posts)
-        .where(eq(posts.id, id))
-        .limit(1)
-        .then((res) => res[0]);
-
-      if (!existingPost) {
-        return status(404, { message: "Post not found" });
-      }
-
-      const sanitizedContent = sanitizePostHtml(body.content);
-      if (!sanitizedContent.trim()) {
-        return status(400, { message: "Content cannot be empty" });
-      }
-
-      const [updatedPost] = await db
-        .update(posts)
-        .set({
+      const result = await updatePost(
+        params.id,
+        {
           title: body.title,
-          content: sanitizedContent,
-          updatedAt: new Date(),
-        })
-        .where(eq(posts.id, id))
-        .returning();
+          content: body.content,
+        },
+        db,
+      );
 
-      return updatedPost;
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
+      }
+
+      return result.data;
     },
     {
       isAdmin: true,
@@ -187,28 +131,12 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   .patch(
     "/:id/pin",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const post = await db
-        .select({ isPinned: posts.isPinned })
-        .from(posts)
-        .where(eq(posts.id, id))
-        .then((res) => res[0]);
-
-      if (!post) {
-        return status(404, { message: "Post not found" });
+      const result = await togglePostPin(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedPost] = await db
-        .update(posts)
-        .set({
-          isPinned: !post.isPinned,
-          updatedAt: new Date(),
-        })
-        .where(eq(posts.id, id))
-        .returning();
-
-      return updatedPost;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -221,28 +149,12 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   .patch(
     "/:id/publish",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const post = await db
-        .select({ isPublished: posts.isPublished })
-        .from(posts)
-        .where(eq(posts.id, id))
-        .then((res) => res[0]);
-
-      if (!post) {
-        return status(404, { message: "Post not found" });
+      const result = await togglePostPublish(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedPost] = await db
-        .update(posts)
-        .set({
-          isPublished: !post.isPublished,
-          updatedAt: new Date(),
-        })
-        .where(eq(posts.id, id))
-        .returning();
-
-      return updatedPost;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -255,18 +167,12 @@ export const postsRouter = new Elysia({ prefix: "/posts" })
   .delete(
     "/:id",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const [deletedPost] = await db
-        .delete(posts)
-        .where(eq(posts.id, id))
-        .returning();
-
-      if (!deletedPost) {
-        return status(404, { message: "Post not found" });
+      const result = await deletePost(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      return { success: true };
+      return result.data;
     },
     {
       isAdmin: true,

@@ -21,6 +21,7 @@ export const env = createEnv({
     LISTENBRAINZ_TOKEN: z.string().min(1).optional(),
     ADMIN_EMAIL: z.string().email().optional(),
     CORS_ALLOWED_ORIGINS: z.string().optional(),
+    MCP_API_KEY: z.string().min(32).optional(),
     CV_SITE_SYNC_URL: z
       .string()
       .url()
@@ -93,6 +94,7 @@ export const env = createEnv({
     LISTENBRAINZ_TOKEN: process.env.LISTENBRAINZ_TOKEN,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
+    MCP_API_KEY: process.env.MCP_API_KEY,
     CV_SITE_SYNC_URL: process.env.CV_SITE_SYNC_URL,
     CV_SITE_SYNC_SECRET: process.env.CV_SITE_SYNC_SECRET,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,

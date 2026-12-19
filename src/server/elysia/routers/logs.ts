@@ -1,7 +1,13 @@
-import { Elysia, status, t } from "elysia";
-import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
-import { logs } from "@/server/db/schema";
+import { Elysia, t } from "elysia";
+import {
+  createLog,
+  deleteLog,
+  listLogs,
+  toggleLogPublish,
+  updateLog,
+} from "@/server/services/logs";
 import { authPlugin, isUserAdmin } from "../context";
+import { mapServiceError } from "../utils/service-error";
 
 export const logsRouter = new Elysia({ prefix: "/logs" })
   .use(authPlugin)
@@ -9,83 +15,26 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
     "/",
     async ({ db, query, user, set }) => {
       set.headers["cache-control"] = "no-store";
-      const limit = query.limit
-        ? Math.min(Math.max(Number(query.limit), 1), 100)
-        : 6;
-      const {
-        cursor,
-        category,
-        published = "published",
-        sort = "newest",
-      } = query;
-
       const canViewUnpublished = isUserAdmin(user);
-      const filters = [];
+      const published = query.published ?? "published";
 
-      if (category && category !== "all") {
-        filters.push(eq(logs.category, category));
+      const result = await listLogs(
+        {
+          limit: query.limit ? Number(query.limit) : 6,
+          cursor: query.cursor,
+          category: query.category,
+          status: canViewUnpublished && published === "all" ? "all" : "published",
+          sort: query.sort ?? "newest",
+          includeUnpublished: canViewUnpublished,
+        },
+        db,
+      );
+
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      if (!canViewUnpublished || published !== "all") {
-        filters.push(eq(logs.isPublished, true));
-      }
-
-      if (cursor) {
-        const cursorWhere = canViewUnpublished
-          ? eq(logs.id, cursor)
-          : and(eq(logs.id, cursor), eq(logs.isPublished, true));
-
-        const cursorLog = await db
-          .select({
-            id: logs.id,
-            createdAt: logs.createdAt,
-          })
-          .from(logs)
-          .where(cursorWhere)
-          .limit(1)
-          .then((res) => res[0]);
-
-        if (cursorLog) {
-          const { createdAt: cCreatedAt, id: cId } = cursorLog;
-
-          if (sort === "oldest") {
-            filters.push(
-              or(
-                gt(logs.createdAt, cCreatedAt),
-                and(eq(logs.createdAt, cCreatedAt), gt(logs.id, cId)),
-              ),
-            );
-          } else {
-            filters.push(
-              or(
-                lt(logs.createdAt, cCreatedAt),
-                and(eq(logs.createdAt, cCreatedAt), lt(logs.id, cId)),
-              ),
-            );
-          }
-        }
-      }
-
-      const sortOrder =
-        sort === "oldest"
-          ? [asc(logs.createdAt), asc(logs.id)]
-          : [desc(logs.createdAt), desc(logs.id)];
-
-      const items = await db
-        .select()
-        .from(logs)
-        .where(filters.length ? and(...filters) : undefined)
-        .orderBy(...sortOrder)
-        .limit(limit + 1);
-
-      let nextCursor: string | undefined = undefined;
-      if (items.length > limit) {
-        items.pop();
-        const lastItem = items[items.length - 1];
-        nextCursor = lastItem?.id;
-      }
-
-      return { items, nextCursor };
+      return result.data;
     },
     {
       query: t.Object({
@@ -108,17 +57,21 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
   .post(
     "/",
     async ({ db, body }) => {
-      const [log] = await db
-        .insert(logs)
-        .values({
+      const result = await createLog(
+        {
           title: body.title,
           content: body.content,
           category: body.category,
           isPublished: true,
-        })
-        .returning();
+        },
+        db,
+      );
 
-      return log;
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
+      }
+
+      return result.data;
     },
     {
       isAdmin: true,
@@ -133,29 +86,12 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
   .put(
     "/:id",
     async ({ db, params, body }) => {
-      const { id } = params;
-
-      const existingLog = await db
-        .select()
-        .from(logs)
-        .where(eq(logs.id, id))
-        .limit(1)
-        .then((rows) => rows[0]);
-
-      if (!existingLog) {
-        return status(404, { message: "Log not found" });
+      const result = await updateLog(params.id, body, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedLog] = await db
-        .update(logs)
-        .set({
-          ...body,
-          updatedAt: new Date(),
-        })
-        .where(eq(logs.id, id))
-        .returning();
-
-      return updatedLog;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -173,28 +109,12 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
   .patch(
     "/:id/publish",
     async ({ db, params }) => {
-      const { id } = params;
-
-      const log = await db
-        .select({ isPublished: logs.isPublished })
-        .from(logs)
-        .where(eq(logs.id, id))
-        .then((res) => res[0]);
-
-      if (!log) {
-        return status(404, { message: "Log not found" });
+      const result = await toggleLogPublish(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      const [updatedLog] = await db
-        .update(logs)
-        .set({
-          isPublished: !log.isPublished,
-          updatedAt: new Date(),
-        })
-        .where(eq(logs.id, id))
-        .returning();
-
-      return updatedLog;
+      return result.data;
     },
     {
       isAdmin: true,
@@ -207,17 +127,12 @@ export const logsRouter = new Elysia({ prefix: "/logs" })
   .delete(
     "/:id",
     async ({ db, params }) => {
-      const { id } = params;
-      const [deleted] = await db
-        .delete(logs)
-        .where(eq(logs.id, id))
-        .returning();
-
-      if (!deleted) {
-        return status(404, { message: "Log not found" });
+      const result = await deleteLog(params.id, db);
+      if (!result.ok) {
+        return mapServiceError(result.code, result.message);
       }
 
-      return { success: true };
+      return result.data;
     },
     {
       isAdmin: true,
