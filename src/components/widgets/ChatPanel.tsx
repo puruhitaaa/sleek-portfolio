@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { Loader2, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const MAX_MESSAGE_CHARS = 500;
 const TURNSTILE_SCRIPT_SRC =
@@ -450,7 +451,10 @@ export default function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
       id="portfolio-chat-panel"
       aria-label="Portfolio chat"
       hidden={!isOpen}
-      className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex max-h-[min(78dvh,36rem)] flex-col overflow-hidden rounded-lg border border-input bg-popover text-popover-foreground shadow-lg transition-opacity sm:inset-x-auto sm:bottom-20 sm:right-6 sm:max-h-[min(72dvh,34rem)] sm:w-[23.5rem] sm:max-w-[calc(100vw-3rem)]"
+      className={cn(
+        "fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 max-h-[min(78dvh,36rem)] flex-col overflow-hidden rounded-lg border border-input bg-popover text-popover-foreground shadow-lg transition-opacity sm:inset-x-auto sm:bottom-20 sm:right-6 sm:max-h-[min(72dvh,34rem)] sm:w-[23.5rem] sm:max-w-[calc(100vw-3rem)]",
+        isOpen ? "flex" : "hidden",
+      )}
     >
       {SITE_KEY ? (
         <Script
