@@ -69,7 +69,14 @@ func Load() Env {
 	switch nodeEnv {
 	case "development", "test", "production":
 	default:
-		nodeEnv = "development"
+		// Vercel Go container functions do not always inject NODE_ENV=production,
+		// so infer production mode from VERCEL_ENV / VERCEL when NODE_ENV is absent.
+		vercelEnv := strings.ToLower(getEnvTrimmed("VERCEL_ENV"))
+		if vercelEnv == "production" || vercelEnv == "preview" || getEnvTrimmed("VERCEL") == "1" {
+			nodeEnv = "production"
+		} else {
+			nodeEnv = "development"
+		}
 	}
 
 	geminiModel := getEnvTrimmed("GEMINI_MODEL")
