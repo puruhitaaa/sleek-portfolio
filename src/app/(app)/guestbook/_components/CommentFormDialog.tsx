@@ -24,7 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 const formSchema = z.object({
   id: z.string().optional(),

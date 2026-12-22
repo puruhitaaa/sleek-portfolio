@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { useQueryState } from "nuqs";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { QueryStateCard } from "@/components/shared/QueryStateCard";
 import { ProjectItem } from "./ProjectItem";
 import { LoadSkeleton } from "./LoadSkeleton";

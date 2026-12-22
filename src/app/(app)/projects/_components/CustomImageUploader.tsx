@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fileToBase64 } from "@/components/minimal-tiptap/utils";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import type { AllowedCloudinaryFolder } from "@/lib/security";
 
 interface UploadedImage {

@@ -10,10 +10,8 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   isProd
     ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://challenges.cloudflare.com",
-  isProd
-    ? "style-src 'self' 'unsafe-inline'"
-    : "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://coverartarchive.org https://archive.org https://*.archive.org",
   "font-src 'self' data:",
   "frame-src 'self' https://challenges.cloudflare.com",
@@ -53,6 +51,9 @@ const config = {
     ],
   },
   reactCompiler: true,
+  experimental: {
+    goRoutes: true,
+  },
   async headers() {
     const securityHeaders = [
       {

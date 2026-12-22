@@ -14,7 +14,7 @@ import {
 import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
 import { cn } from "@/lib/utils";
 import PostFormDialog from "./PostFormDialog";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 
 interface PostItemProps {

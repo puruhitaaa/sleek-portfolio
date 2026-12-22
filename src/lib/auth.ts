@@ -52,5 +52,20 @@ export const auth = betterAuth({
   },
 });
 
+export function isUserAdmin(
+  user: { role?: string | null; email?: string | null } | null | undefined,
+): boolean {
+  if (!user || user.role !== "admin") {
+    return false;
+  }
+  if (
+    env.ADMIN_EMAIL &&
+    user.email?.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export type Auth = typeof auth;
 export type Session = typeof auth.$Infer.Session;

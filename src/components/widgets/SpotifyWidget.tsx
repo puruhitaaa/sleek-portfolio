@@ -8,7 +8,7 @@ import { Button } from "../ui/button";
 import { isSafeHttpUrl } from "@/lib/security";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 function SpotifyWidget() {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
