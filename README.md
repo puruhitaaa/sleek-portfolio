@@ -9,7 +9,7 @@ A sleek, full-stack portfolio application built with Next.js 16.5 (with native G
 ## Prerequisites
 
 - Node.js 20+ or Bun
-- Go 1.24+ (used by Next.js `experimental.goRoutes` to compile `src/app/api/**/route.go` into a single backend binary)
+- Go 1.24+ (used by Next.js `experimental.goRoutes` to compile `src/app/api/[[...slug]]/route.go` into a single backend binary)
 - PostgreSQL database
 - Cloudinary account (for image uploads)
 - Google OAuth credentials (for authentication)
@@ -146,7 +146,7 @@ When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails clos
 ## Tech Stack
 
 - [Next.js](https://nextjs.org) - React framework with experimental Go Route Handlers (`route.go`)
-- [Go](https://go.dev) & [pgx](https://github.com/jackc/pgx) - Native compiled API backend (`internal/` + `src/app/api/**/route.go`)
+- [Go](https://go.dev) & [pgx](https://github.com/jackc/pgx) - Native compiled API backend (`internal/` + `src/app/api/[[...slug]]/route.go`)
 - [Drizzle ORM](https://orm.drizzle.team) - Database schema, migrations, and SSR/MCP queries
 - [Better Auth](https://better-auth.js.org) - Authentication
 - [Tailwind CSS](https://tailwindcss.com) - Styling
