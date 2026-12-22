@@ -7,7 +7,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { env } from "@/env";
 import type { TrustedProxyProvider } from "@/lib/ratelimit";
-import { allowedOrigins as defaultAllowedOrigins } from "@/server/elysia/origin";
+import { allowedOrigins as defaultAllowedOrigins } from "@/server/http/origin";
 import {
   checkMcpRequestRateLimit,
   getMcpAuthLockoutRetryAfter,

@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { MinimalTiptapEditor } from "@/components/minimal-tiptap";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),

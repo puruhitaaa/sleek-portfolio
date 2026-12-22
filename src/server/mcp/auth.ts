@@ -5,7 +5,7 @@ import {
   normalizeIpForRateLimit,
   type TrustedProxyProvider,
 } from "@/lib/ratelimit";
-import { getHeaderOrigin } from "@/server/elysia/origin";
+import { getHeaderOrigin } from "@/server/http/origin";
 
 export const MIN_MCP_API_KEY_LENGTH = 32;
 

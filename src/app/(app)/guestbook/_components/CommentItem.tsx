@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
 import CommentFormDialog from "./CommentFormDialog";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 
 interface CommentItemProps {

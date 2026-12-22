@@ -17,7 +17,7 @@ import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
 import { cn } from "@/lib/utils";
 import ProjectFormDialog from "./ProjectFormDialog";
 import { useSession } from "@/lib/auth-client";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { isSafeHttpUrl } from "@/lib/security";
 
 interface ProjectItemProps {

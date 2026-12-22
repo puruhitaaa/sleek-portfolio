@@ -3,7 +3,7 @@ import { isSafeHttpUrl } from "@/lib/security";
 import { syncProjectWithOutbox } from "@/server/cv-site-sync";
 import { db as defaultDb } from "@/server/db";
 import { projects } from "@/server/db/schema";
-import { buildPinnedPagination } from "@/server/elysia/utils/pinned-pagination";
+import { buildPinnedPagination } from "@/server/db/pinned-pagination";
 import { cleanupProjectCloudinaryImage } from "./cloudinary";
 import type { PublishStatusFilter, SortOrder } from "./posts";
 import {

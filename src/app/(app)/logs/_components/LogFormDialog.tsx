@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),

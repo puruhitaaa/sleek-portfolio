@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { isSafeAvatarUrl } from "@/lib/security";
 import { siteConfig } from "@/site";
 import { Button } from "@/components/ui/button";

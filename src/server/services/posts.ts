@@ -2,7 +2,7 @@ import { and, eq, ilike, or } from "drizzle-orm";
 import { sanitizePostHtml } from "@/lib/security";
 import { db as defaultDb } from "@/server/db";
 import { posts } from "@/server/db/schema";
-import { buildPinnedPagination } from "@/server/elysia/utils/pinned-pagination";
+import { buildPinnedPagination } from "@/server/db/pinned-pagination";
 import {
   clampExcerpt,
   err,

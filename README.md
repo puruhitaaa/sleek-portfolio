@@ -4,15 +4,17 @@
 
 # Sleek Portfolio
 
-A sleek, full-stack portfolio application built with Next.js, Drizzle ORM, tRPC, and other cutting-edge technologies.
+A sleek, full-stack portfolio application built with Next.js 16.5 (with native Go API Route Handlers), Drizzle ORM, PostgreSQL, and Better Auth.
 
 ## Prerequisites
 
-- Node.js 18+ (recommended: latest LTS version)
+- Node.js 20+ or Bun
+- Go 1.24+ (used by Next.js `experimental.goRoutes` to compile `src/app/api/[[...slug]]/route.go` into a single backend binary)
 - PostgreSQL database
 - Cloudinary account (for image uploads)
 - Google OAuth credentials (for authentication)
 - ListenBrainz account/username (for music integration)
+- Gemini API key & Cloudflare Turnstile keys (optional, for the portfolio chatbot)
 
 ## Getting Started
 
@@ -23,10 +25,11 @@ git clone <repository-url>
 cd sleek-portfolio
 ```
 
-2. Install dependencies:
+2. Install JavaScript and Go dependencies:
 
 ```bash
-npm install
+bun install
+go mod download
 ```
 
 3. Set up environment variables:
@@ -87,18 +90,22 @@ The application will be available at `http://localhost:3000`.
 
 ## Available Scripts
 
-- `npm run dev` - Start the development server with Turbopack
-- `npm run build` - Build the application for production
-- `npm run start` - Start the production server
-- `npm run preview` - Build and preview the production build locally
-- `npm run lint` - Run ESLint
-- `npm run lint:fix` - Run ESLint and fix issues
-- `npm run format:check` - Check code formatting
-- `npm run format:write` - Format code
-- `npm run typecheck` - Check TypeScript types
-- `npm run db:generate` - Generate database schema
-- `npm run db:push` - Push schema to database
-- `npm run db:studio` - Open Drizzle Studio for database management
+- `bun run dev` - Start the development server with Turbopack
+- `bun run build` - Build the Next.js app and Go API route binary for production
+- `bun run start` - Start the production server
+- `bun run preview` - Build and preview the production build locally
+- `bun run check` - Run ESLint and TypeScript typechecking
+- `bun run go:test` - Run Go backend unit and handler tests with `-race`
+- `bun run go:vet` - Run `go vet` on shared Go packages
+- `bun test` - Run TypeScript unit tests (security, pagination, MCP)
+- `bun run lint` - Run ESLint
+- `bun run lint:fix` - Run ESLint and fix issues
+- `bun run format:check` - Check code formatting
+- `bun run format:write` - Format code
+- `bun run typecheck` - Check TypeScript types
+- `bun run db:generate` - Generate database schema
+- `bun run db:push` - Push schema to database
+- `bun run db:studio` - Open Drizzle Studio for database management
 
 ## MCP Server (AI Coding Agents)
 
@@ -138,9 +145,9 @@ When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails clos
 
 ## Tech Stack
 
-- [Next.js](https://nextjs.org) - React framework
-- [Drizzle ORM](https://orm.drizzle.team) - Database ORM
-- [tRPC](https://trpc.io) - End-to-end typesafe APIs
+- [Next.js](https://nextjs.org) - React framework with experimental Go Route Handlers (`route.go`)
+- [Go](https://go.dev) & [pgx](https://github.com/jackc/pgx) - Native compiled API backend (`internal/` + `src/app/api/[[...slug]]/route.go`)
+- [Drizzle ORM](https://orm.drizzle.team) - Database schema, migrations, and SSR/MCP queries
 - [Better Auth](https://better-auth.js.org) - Authentication
 - [Tailwind CSS](https://tailwindcss.com) - Styling
 - [React Query](https://tanstack.com/query) - Data fetching
@@ -149,6 +156,7 @@ When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails clos
 
 ## Development Tools
 
+- Go (`go test -race`, `go vet`)
 - TypeScript
 - ESLint
 - Prettier

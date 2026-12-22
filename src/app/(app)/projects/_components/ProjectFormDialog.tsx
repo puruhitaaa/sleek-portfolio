@@ -26,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import CustomImageUpload from "./CustomImageUploader";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { isSafeHttpUrl } from "@/lib/security";
 
 const safeHttpUrlSchema = z

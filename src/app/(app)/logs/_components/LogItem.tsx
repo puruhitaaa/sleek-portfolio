@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDeleteButton } from "@/components/shared/ConfirmDeleteButton";
 import LogFormDialog from "./LogFormDialog";
 import { useSession } from "@/lib/auth-client";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 interface LogItemData {
   id: string;

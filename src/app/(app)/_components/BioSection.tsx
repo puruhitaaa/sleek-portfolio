@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { QueryStateCard } from "@/components/shared/QueryStateCard";
 import { useSession } from "@/lib/auth-client";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 import { sanitizeBioHtml } from "@/lib/security";
 import { siteConfig } from "@/site";
 import { toast } from "sonner";
@@ -21,8 +21,8 @@ type BioData = {
   avatar?: string;
   greeting: string;
   content: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 };
 
 interface BioSectionProps {

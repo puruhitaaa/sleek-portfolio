@@ -23,7 +23,7 @@ import { extractCloudinaryPublicId } from "@/lib/security";
 import { fileToBase64, getOutput, randomId } from "../utils";
 import { useThrottle } from "../hooks/use-throttle";
 import { toast } from "sonner";
-import { api } from "@/lib/eden";
+import { api } from "@/lib/api";
 
 export interface UseMinimalTiptapEditorProps extends UseEditorOptions {
   value?: Content;
@@ -58,7 +58,7 @@ const createExtensions = (placeholder: string, isEditable = true) => [
         // Convert file to base64
         const base64Image = await fileToBase64(file);
 
-        // Upload to Cloudinary using our Elysia API route
+        // Upload to Cloudinary using our Go API route
         const { data: res, error } = await api.cloudinary.upload.post({
           image: base64Image,
           folder: "posts",
