@@ -141,7 +141,7 @@
 }
 
 .article-prose p {
-  @apply leading-relaxed text-muted-foreground;
+  @apply leading-[1.75] text-foreground/85;
 }
 
 .article-prose strong,

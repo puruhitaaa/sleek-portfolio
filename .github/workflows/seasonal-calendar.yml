@@ -1,0 +1,77 @@
+name: Refresh seasonal calendar
+
+on:
+  schedule:
+    - cron: '17 23 * * 0' # Monday morning in Jakarta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seasonal-calendar
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      changed: ${{ steps.import.outputs.changed }}
+      status: ${{ steps.import.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pypdf==7.4.2
+      - run: python -B -m unittest discover -s scripts/calendar
+      - id: import
+        run: |
+          status=0
+          python scripts/calendar/update.py || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet -- src/components/seasonal/calendar-cache.json; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: oven-sh/setup-bun@v2
+      - run: bun test src/components/seasonal/calendar.test.ts
+      - uses: actions/upload-artifact@v4
+        if: steps.import.outputs.changed == 'true'
+        with:
+          name: calendar
+          path: src/components/seasonal/calendar-cache.json
+          retention-days: 1
+
+  publish:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: calendar
+          path: src/components/seasonal
+      - name: Commit only the validated local cache
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- src/components/seasonal/calendar-cache.json
+          git commit -m 'Refresh BMKG seasonal calendar' -- src/components/seasonal/calendar-cache.json
+          git push origin "HEAD:$GITHUB_REF"
+
+  report:
+    needs: refresh
+    if: needs.refresh.outputs.status != '0'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::A required BMKG almanac was unavailable or invalid. Check the refresh logs. Existing dates were preserved."
+          exit 1

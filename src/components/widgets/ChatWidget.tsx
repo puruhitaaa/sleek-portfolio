@@ -37,14 +37,14 @@ export default function ChatWidget() {
         aria-expanded={isOpen}
         aria-controls="portfolio-chat-panel"
         aria-label={isOpen ? "Close chat" : "Open chat"}
-        className="fixed bottom-4 right-4 z-40 min-h-11 min-w-11 rounded-lg border border-input px-3.5 shadow-lg focus-visible:ring-offset-background sm:bottom-6 sm:right-6"
+        className="absolute right-0 top-0 min-h-11 min-w-11 rounded-lg px-2 focus-visible:ring-offset-background sm:min-h-9 lg:fixed lg:bottom-6 lg:right-6 lg:top-auto lg:z-40 lg:px-3.5 lg:shadow-lg"
       >
         {isOpen ? (
           <X aria-hidden="true" />
         ) : (
           <MessageSquare aria-hidden="true" />
         )}
-        <span>Ask</span>
+        <span className="hidden lg:inline">Ask</span>
       </Button>
     </>
   );

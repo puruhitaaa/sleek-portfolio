@@ -1,0 +1,134 @@
+.widget {
+  width: clamp(8.25rem, 24vw, 11rem);
+  flex: none;
+}
+.stamp {
+  width: 100%;
+  padding: 7px;
+  background: #ede0c6;
+  mask:
+    radial-gradient(circle at top, transparent 2px, black 2.5px) top / 9px 51%
+      repeat-x,
+    radial-gradient(circle at bottom, transparent 2px, black 2.5px) bottom / 9px
+      51% repeat-x;
+  transform: rotate(3deg);
+}
+.stamp svg {
+  outline: 1px solid #8b664f;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .widget[data-motion="once"] .distant {
+    animation: snowfall 4s ease-out forwards;
+    --fall: 20px;
+  }
+  .widget[data-motion="repeat"] .distant {
+    animation: snowfall 8s linear infinite;
+  }
+  .widget[data-motion="once"] .flakes {
+    animation: snowfall 4s ease-out forwards;
+  }
+  .widget[data-motion="repeat"] .flakes {
+    animation: snowfall 4s linear infinite;
+  }
+  .widget[data-motion="once"] .sun {
+    animation: sunrise 1.5s ease-out;
+  }
+}
+@keyframes snowfall {
+  50% {
+    transform: translate(4px, calc(var(--fall, 40px) / 2));
+  }
+  to {
+    transform: translate(0, var(--fall, 40px));
+  }
+}
+@keyframes sunrise {
+  from {
+    transform: translateY(38px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .widget[data-motion="once"] .lantern {
+    animation: sway 3.5s ease-in-out;
+  }
+  .widget[data-motion="once"] .star {
+    animation: shimmer 2.1s ease-in-out;
+  }
+  .widget[data-motion="once"] .dusk {
+    animation: nightfall 3.5s ease-out;
+  }
+  .widget[data-motion="once"] .ketupat {
+    transform-origin: 0 45px;
+    animation: weave 2.8s ease-in-out;
+  }
+  .widget[data-motion="once"] .ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spread 3.3s ease-out backwards;
+  }
+  .widget[data-motion="once"] .flag {
+    transform-origin: 71px 44px;
+    animation: flutter 1.8s ease-in-out 2;
+  }
+}
+@keyframes sway {
+  20% {
+    transform: rotate(11deg);
+  }
+  45% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes shimmer {
+  25% {
+    transform: scale(0.55);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.4) rotate(45deg);
+  }
+}
+@keyframes nightfall {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0.13;
+  }
+}
+@keyframes weave {
+  25% {
+    transform: translateY(-6px) rotate(7deg);
+  }
+  52% {
+    transform: translateY(3px) rotate(-5deg);
+  }
+  78% {
+    transform: translateY(-2px) rotate(2deg);
+  }
+}
+@keyframes spread {
+  from {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.85;
+  }
+}
+@keyframes flutter {
+  25% {
+    transform: skewY(-5deg) scaleX(0.94);
+  }
+  65% {
+    transform: skewY(4deg) scaleX(1.04);
+  }
+}

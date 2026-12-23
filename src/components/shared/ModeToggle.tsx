@@ -27,7 +27,7 @@ export function ModeToggle() {
         <Button
           type="button"
           className="relative flex-shrink-0"
-          variant="outline"
+          variant="ghost"
           size="icon"
           aria-label="Toggle color theme"
         >

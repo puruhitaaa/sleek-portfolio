@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import SpotifyWidget from "@/components/widgets/SpotifyWidget";
 import { sanitizeBioHtml } from "@/lib/security";
 import { siteConfig } from "@/site";
@@ -30,22 +31,25 @@ export default async function Home() {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-lg font-medium tracking-tight text-foreground">
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">
           Find me here ~
         </h2>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           {siteConfig.socials.map((social) => (
             <li key={social.title}>
               <a
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex min-h-11 flex-col justify-center gap-0.5 rounded-md py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="group grid min-h-11 grid-cols-[1fr_auto] items-center gap-y-1 border-t border-border py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <span className="font-mono text-xs text-muted-foreground">
-                  {social.title}
-                </span>
-                <span className="break-words text-sm text-foreground underline decoration-border underline-offset-4 transition-colors group-hover:text-brand group-hover:decoration-brand">
+                <span className="text-sm font-medium">{social.title}</span>
+                <ArrowUpRight
+                  aria-hidden
+                  size={16}
+                  className="text-muted-foreground group-hover:text-brand"
+                />
+                <span className="col-span-2 break-words font-mono text-xs text-muted-foreground group-hover:text-brand">
                   {social.username}
                 </span>
               </a>
