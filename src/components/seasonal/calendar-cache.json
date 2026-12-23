@@ -1,0 +1,42 @@
+{
+  "2026": {
+    "source": "https://www2.kemenkopmk.go.id/sites/default/files/pengumuman/2025-09/SKB%20Libur%20Nasional%20dan%20Cuti%20Bersama%20Tahun%202026.pdf",
+    "dates": {
+      "imlek": [
+        "02-17"
+      ],
+      "nyepi": [
+        "03-19"
+      ],
+      "waisak": [
+        "05-31"
+      ],
+      "ramadan": [
+        "02-19"
+      ],
+      "idulfitri": [
+        "03-21"
+      ]
+    }
+  },
+  "2027": {
+    "source": "https://content.bmkg.go.id/wp-content/uploads/Almanak_2027.pdf",
+    "dates": {
+      "imlek": [
+        "02-06"
+      ],
+      "nyepi": [
+        "03-08"
+      ],
+      "waisak": [
+        "05-20"
+      ],
+      "ramadan": [
+        "02-08"
+      ],
+      "idulfitri": [
+        "03-10"
+      ]
+    }
+  }
+}

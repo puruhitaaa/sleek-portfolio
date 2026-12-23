@@ -1,3 +1,6 @@
+import cache from "./calendar-cache.json";
+import overrides from "./calendar-overrides.json";
+
 export const scenes = {
   everyday: "Everyday",
   imlek: "Imlek",
@@ -17,32 +20,11 @@ export function selection(value: string | null): Selection {
   return value && Object.hasOwn(scenes, value) ? (value as Scene) : "auto";
 }
 
-type SeasonWindow = readonly [id: Scene, start: string, end?: string];
-
-const annual: SeasonWindow[] = [
-  ["harkitnas", "05-20"],
-  ["independence", "08-17"],
-  ["christmas", "12-20", "12-25"],
-];
-
-// Inclusive Jakarta dates. See DESIGN.md for the decrees and Ramadan estimates.
-// List single-day celebrations before longer periods so Nyepi takes priority.
-const movable: Record<string, SeasonWindow[]> = {
-  "2026": [
-    ["imlek", "02-17"],
-    ["nyepi", "03-19"],
-    ["waisak", "05-31"],
-    ["ramadan", "02-19", "03-20"],
-    ["idulfitri", "03-21", "03-22"],
-  ],
-  "2027": [
-    ["imlek", "02-06"],
-    ["nyepi", "03-08"],
-    ["waisak", "05-20"],
-    ["ramadan", "02-08", "03-09"],
-    ["idulfitri", "03-10", "03-11"],
-  ],
-};
+const movable = ["imlek", "nyepi", "waisak", "idulfitri", "ramadan"] as const;
+type Movable = (typeof movable)[number];
+type Dates = Record<Movable, string[]>;
+type Cache = Record<string, { source: string; dates: Dates }>;
+type Overrides = Record<string, Partial<Dates>>;
 
 const jakarta = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jakarta",
@@ -51,13 +33,71 @@ const jakarta = new Intl.DateTimeFormat("en-GB", {
   month: "2-digit",
 });
 
-export function scenesOn(date: Date): Scene[] {
-  const parts = jakarta.formatToParts(date);
-  const part = (type: string) => parts.find((p) => p.type === type)?.value;
-  const day = `${part("month")}-${part("day")}`;
-  const dates = [...annual, ...(movable[part("year") ?? ""] ?? [])];
-  const matches = dates
-    .filter(([, start, end = start]) => day >= start && day <= end)
-    .map(([id]) => id);
-  return matches.length ? matches : ["everyday"];
+function dateKey(year: string, day: string) {
+  const key = `${year}-${day}`;
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(key) ||
+    !Number.isFinite(Date.parse(key)) ||
+    new Date(key).toISOString().slice(0, 10) !== key
+  ) {
+    throw new Error(`Invalid seasonal date: ${key}`);
+  }
+  return key;
 }
+
+function addDays(key: string, days: number) {
+  return new Date(Date.parse(key) + days * 86400000).toISOString().slice(0, 10);
+}
+
+// Build once. Each override replaces one holiday's start dates for one year.
+export function createCalendar(records: Cache, corrections: Overrides) {
+  const active = new Map<string, Scene[]>();
+  const starts: Record<Movable, string[]> = {
+    imlek: [],
+    nyepi: [],
+    waisak: [],
+    idulfitri: [],
+    ramadan: [],
+  };
+  for (const year of new Set([
+    ...Object.keys(records),
+    ...Object.keys(corrections),
+  ])) {
+    const dates = { ...records[year]?.dates, ...corrections[year] };
+    for (const [id, days] of Object.entries(dates)) {
+      if (!Object.hasOwn(starts, id) || !Array.isArray(days))
+        throw new Error(`Invalid calendar entry: ${year} ${id}`);
+      for (const day of days) starts[id as Movable].push(dateKey(year, day));
+    }
+  }
+  for (const id of movable) {
+    for (const start of starts[id]) {
+      // A future year's Eid can end a December Ramadan. Never extend past 30 days.
+      const length = id === "ramadan" ? 30 : id === "idulfitri" ? 2 : 1;
+      for (let offset = 0; offset < length; offset++) {
+        const day = addDays(start, offset);
+        const matches = active.get(day) ?? [];
+        if (id === "ramadan" && matches.includes("idulfitri")) break;
+        if (!matches.includes(id)) matches.push(id);
+        active.set(day, matches);
+      }
+    }
+  }
+
+  return (date: Date): Scene[] => {
+    const parts = jakarta.formatToParts(date);
+    const part = (type: string) => parts.find((p) => p.type === type)?.value;
+    const day = `${part("month")}-${part("day")}`;
+    const matches: Scene[] = [];
+    if (day === "05-20") matches.push("harkitnas");
+    if (day === "08-17") matches.push("independence");
+    matches.push(...(active.get(`${part("year")}-${day}`) ?? []));
+    if (day >= "12-20" && day <= "12-25") {
+      if (day === "12-25") matches.unshift("christmas");
+      else matches.push("christmas");
+    }
+    return matches.length ? matches : ["everyday"];
+  };
+}
+
+export const scenesOn = createCalendar(cache, overrides);
