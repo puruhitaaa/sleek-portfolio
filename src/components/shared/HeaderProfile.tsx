@@ -176,11 +176,16 @@ export default function HeaderProfile() {
               disabled={updateProfileMutation.isPending || isUploadingImage}
             >
               {updateProfileMutation.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{updateProfileMutation.isPending ? "Saving..." : "Save"}</span>
+              <span>
+                {updateProfileMutation.isPending ? "Saving..." : "Save"}
+              </span>
             </Button>
           </div>
         </div>
@@ -204,9 +209,15 @@ export default function HeaderProfile() {
               />
               <span className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {isUploadingImage ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-foreground" aria-hidden="true" />
+                  <Loader2
+                    className="h-5 w-5 animate-spin text-foreground"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Camera className="h-5 w-5 text-foreground" aria-hidden="true" />
+                  <Camera
+                    className="h-5 w-5 text-foreground"
+                    aria-hidden="true"
+                  />
                 )}
               </span>
             </button>
@@ -257,29 +268,27 @@ export default function HeaderProfile() {
   }
 
   return (
-    <div className="group flex items-center justify-between gap-4">
-      <div className="flex items-center gap-4">
-        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+    <div className="group flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-muted sm:h-16 sm:w-16">
           <Image
             src={displayAvatar}
             alt={displayName}
             fill
-            sizes="48px"
+            sizes="(min-width: 640px) 64px, 40px"
             priority
             className="rounded-full object-cover transition-all duration-300 [@media(hover:hover)]:grayscale [@media(hover:hover)]:group-hover:grayscale-0"
             unoptimized={displayAvatar.startsWith("http")}
           />
         </div>
-        <div>
+        <div className="min-w-0 break-words">
           <Link
             href="/"
-            className="block text-xl font-medium tracking-tight text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="block text-2xl font-semibold tracking-tight text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-3xl"
           >
             {displayName}
           </Link>
-          <p className="font-mono text-xs text-muted-foreground">
-            {displayRole}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{displayRole}</p>
         </div>
       </div>
 

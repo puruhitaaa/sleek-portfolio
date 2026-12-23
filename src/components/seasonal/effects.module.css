@@ -1,0 +1,216 @@
+.effects {
+  pointer-events: none;
+  user-select: none;
+}
+.margin {
+  position: fixed;
+  top: 0;
+  bottom: 6rem;
+  left: 0;
+  /* Leave the entire 48rem site column clear, including its padding on desktop. */
+  width: calc(50% - 24rem);
+  --step: 1vh;
+  overflow: hidden;
+  contain: strict;
+}
+.margin + .margin {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.margin svg {
+  position: absolute;
+  width: var(--size, 20px);
+  translate: -50% -50%;
+  opacity: 0;
+  animation-timing-function: ease-in-out;
+}
+.margin svg:nth-child(odd) {
+  scale: 0.72;
+}
+.effects[data-repeat="true"] svg {
+  animation-iteration-count: infinite;
+}
+.effects[data-season="imlek"] svg {
+  animation-name: appear, lift;
+  --size: 28px;
+}
+.effects[data-season="ramadan"] svg {
+  animation-name: appear, glint;
+  color: #ca8c26;
+}
+.effects[data-season="nyepi"] svg {
+  animation-name: appear, firefly;
+  color: #6877bc;
+  --size: 18px;
+  --peak: 0.62;
+}
+:global(.dark) .effects[data-season="nyepi"] svg {
+  color: #afbfff;
+}
+.effects[data-season="idulfitri"] svg {
+  animation-name: appear, breeze;
+  color: #70974a;
+}
+.effects[data-season="harkitnas"] svg {
+  animation-name: appear, unfold;
+  color: #ca713f;
+}
+.effects[data-season="waisak"] svg {
+  animation-name: appear, petal;
+  color: #d56e92;
+}
+.effects[data-season="independence"] svg {
+  animation-name: appear, tumble;
+  --size: 20px;
+}
+.effects[data-season="christmas"] svg {
+  animation-name: appear, snowfall;
+  --size: 6px;
+  --peak: 0.74;
+  color: #7995a3;
+}
+:global(.dark) .effects[data-season="christmas"] svg {
+  color: #e3f6ff;
+}
+:global(.dark) .effects[data-season="ramadan"] svg {
+  color: #ffcf72;
+}
+
+/* Reduce sideways travel when the desktop gutters narrow. */
+@media (max-width: 72rem) {
+  .margin {
+    --drift: 4px;
+  }
+}
+@media (max-width: 60rem) {
+  /* Use the top padding above the profile, away from paragraph edges.
+     Scroll with the page so the decorations never float over text. */
+  .margin {
+    position: absolute;
+    width: 50%;
+    height: 2rem;
+    bottom: auto;
+    --step: 0.85px;
+    --drift: 8px;
+  }
+  .margin svg {
+    top: 50% !important;
+    left: 48% !important;
+    max-width: 17px;
+  }
+  .margin svg:first-child {
+    left: 16% !important;
+  }
+  .margin svg:nth-child(3) {
+    left: 82% !important;
+  }
+  .margin svg:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .effects {
+    display: none;
+  }
+}
+@keyframes appear {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  28%,
+  65% {
+    opacity: var(--peak, 0.52);
+  }
+}
+@keyframes lift {
+  from {
+    transform: translateY(calc(7 * var(--step))) rotate(-8deg);
+  }
+  55% {
+    transform: translateX(var(--drift, 9px)) rotate(5deg);
+  }
+  to {
+    transform: translateY(calc(-9 * var(--step))) rotate(-3deg);
+  }
+}
+@keyframes glint {
+  from {
+    transform: rotate(-40deg) scale(0.35);
+  }
+  45% {
+    transform: rotate(10deg) scale(1.12);
+  }
+  to {
+    transform: rotate(65deg) scale(0.2);
+  }
+}
+@keyframes firefly {
+  from {
+    transform: translateY(calc(2 * var(--step))) scale(0.45);
+  }
+  65% {
+    transform: translate(var(--drift, 10px), calc(-1 * var(--step)));
+  }
+  to {
+    transform: translateY(calc(-3 * var(--step))) scale(0.6);
+  }
+}
+@keyframes breeze {
+  from {
+    transform: translate(var(--drift, -20px), calc(-3 * var(--step)))
+      rotate(-40deg);
+  }
+  55% {
+    transform: translateY(var(--step)) rotate(10deg);
+  }
+  to {
+    transform: translate(var(--drift, 27px), calc(4 * var(--step)))
+      rotate(75deg);
+  }
+}
+@keyframes unfold {
+  from {
+    transform: translateY(calc(3 * var(--step))) scaleX(0.22);
+  }
+  45% {
+    transform: translateY(0) scaleX(1);
+  }
+  to {
+    transform: translateY(calc(-3 * var(--step))) rotate(-9deg);
+  }
+}
+@keyframes petal {
+  from {
+    transform: translateY(calc(-6 * var(--step))) rotate(40deg);
+  }
+  45% {
+    transform: translateX(var(--drift, 18px)) rotate(-25deg);
+  }
+  to {
+    transform: translateY(calc(7 * var(--step))) rotate(55deg);
+  }
+}
+@keyframes tumble {
+  from {
+    transform: translateY(calc(-7 * var(--step))) rotate(-25deg);
+  }
+  44% {
+    transform: rotateY(42deg) rotate(30deg);
+  }
+  to {
+    transform: translateY(calc(6 * var(--step))) rotateY(-20deg) rotate(-35deg);
+  }
+}
+@keyframes snowfall {
+  from {
+    transform: translateY(calc(-6 * var(--step)));
+  }
+  50% {
+    transform: translateX(var(--drift, 12px));
+  }
+  to {
+    transform: translateY(calc(7 * var(--step)));
+  }
+}

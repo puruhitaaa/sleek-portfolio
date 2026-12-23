@@ -43,7 +43,6 @@ export default function BioSection({ initialData }: BioSectionProps) {
 
   const {
     data: bioData,
-    isLoading,
     isError,
     isFetching,
     refetch,
@@ -134,7 +133,7 @@ export default function BioSection({ initialData }: BioSectionProps) {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {mode === "render" ? (
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl text-foreground">
             {bioData?.greeting ?? siteConfig.bio.greeting}
           </h1>
         ) : (
@@ -178,24 +177,18 @@ export default function BioSection({ initialData }: BioSectionProps) {
 
       {mode === "render" ? (
         <div className="space-y-4">
-          {isLoading && !bioData ? (
-            <div className="space-y-3" aria-label="Loading bio">
-              <div className="h-4 w-full animate-pulse rounded bg-muted" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-4/6 animate-pulse rounded bg-muted" />
-            </div>
-          ) : isError && !bioData ? (
+          {isAdmin && isError && !bioData ? (
             <QueryStateCard
               variant="error"
               title="Could not load bio"
-              description="Showing the default bio failed because the server did not respond."
+              description="The saved bio is unavailable. Try loading it again."
               actionLabel="Retry"
               onAction={() => void refetch()}
               isBusy={isFetching}
             />
           ) : (
             <div
-              className="article-prose text-left"
+              className="article-prose text-left sm:text-[1.075rem]"
               dangerouslySetInnerHTML={{
                 __html: sanitizeBioHtml(
                   bioData?.content || DEFAULT_BIO_CONTENT,

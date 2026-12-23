@@ -44,7 +44,7 @@ function SpotifyWidget() {
   const showImage = Boolean(imageUrl && failedImageUrl !== imageUrl);
 
   return (
-    <div className="group flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5 text-card-foreground sm:flex-row sm:items-center sm:justify-between">
+    <div className="group flex flex-row-reverse items-center justify-end gap-4 border-y border-border py-4 text-card-foreground">
       {loadingData ? (
         <>
           <div className="flex flex-col justify-between gap-2">
@@ -57,7 +57,7 @@ function SpotifyWidget() {
       ) : isError ? (
         <div
           role="alert"
-          className="flex w-full flex-col items-start justify-between gap-3 sm:flex-row sm:items-center"
+          className="flex w-full flex-wrap items-center justify-between gap-3"
         >
           <div className="space-y-1">
             <p className="font-mono text-xs text-muted-foreground">

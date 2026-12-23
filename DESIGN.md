@@ -43,3 +43,28 @@ A single warm-stone neutral scale across Light and Dark themes, paired with **on
 - **Signature motif:** Hairline `border-border` dividers, monospace metadata rhythm, and the trailing `~` section signature (`Hello ~`, `Find me here ~`, `Logs ~`, `Guestbook ~`, `Projects ~`, `Posts ~`).
 - **Icons:** Lucide icons used sparingly as functional UI controls (theme, auth, menu, edit, delete) paired with accessible labels (`aria-label` or visible text), never as decorative feature badges.
 - **Glassmorphism & Shadows:** Avoided on static surfaces; elevation relies on surface contrast (`--card` vs `--background`) and crisp borders.
+
+## Seasonal artwork
+
+The profile stamp doubles as the preview menu. The everyday rice terraces, Christmas cabin and Harkitnas schoolbook share the same proportions so switching scenes preserves the reading position. The stamp uses a separate illustration palette. The surrounding controls and text retain the site tokens.
+
+Automatic mode uses Jakarta time. Christmas runs from 20 through 25 December inclusive and Harkitnas appears on 20 May. Open `/?season=christmas`, `/?season=harkitnas` or `/?season=everyday` to force a scene on any date. Choose Automatic to clear the URL override.
+
+Seasonal motion is an exception to the usual motion setting. Decorations appear for less than five seconds in the outer margins, clipped outside the reading column. On narrow screens the decorations scroll away with the profile and stay within the top padding so they never resemble list markers. Select a stamp again to replay both layers, or enable continuous effects for the selected holiday. Manual previews follow in-app navigation. Choose Automatic to restore the calendar.
+
+Imlek lanterns rise, Ramadan stars glint, and Nyepi fireflies drift. Idulfitri palm leaves blow sideways. Harkitnas books unfold, Waisak petals float down, Independence Day ribbons tumble, and Christmas snow falls. The motion preference is saved locally, and reduced motion and post detail pages always use still artwork.
+
+### Indonesian calendar and preview links
+
+Select the stamp and choose a scene to play it again. The menu marks each active occasion. On overlapping days the caption lists both, with Nyepi ahead of Ramadan and Harkitnas ahead of Waisak. The visitor can select either artwork.
+
+| Preview | Artwork and motion |
+| --- | --- |
+| `/?season=imlek` | Three red lanterns sway at different times. |
+| `/?season=ramadan` | Stars shimmer above a crescent moon and mosque. |
+| `/?season=nyepi` | Dusk fades once into a quiet temple silhouette. |
+| `/?season=idulfitri` | Two woven ketupat bob on their ties. |
+| `/?season=waisak` | Ripples spread around a lotus. |
+| `/?season=independence` | The red and white flag flutters above pennants on 17 August. |
+
+Maintain [calendar.ts](src/components/seasonal/calendar.ts) against the [2026 decree](https://www2.kemenkopmk.go.id/sites/default/files/pengumuman/2025-09/SKB%20Libur%20Nasional%20dan%20Cuti%20Bersama%20Tahun%202026.pdf#page=3) and [2027 decree](https://data-jdih.menpan.go.id/dokumen/2026skb002.pdf#page=4). Kemenag confirmed [Ramadan 2026](https://dki.kemenag.go.id/berita/pemerintah-tetapkan-1-ramadan-1447-h-jatuh-pada-19-februari-2026-0pIkk) and [Idulfitri 2026](https://dki.kemenag.go.id/berita/pemerintah-tetapkan-1-syawal-1447-h-bertepatan-21-maret-2026-zqvEE). The 8 February start for Ramadan 2027 is a projection from the [BMKG almanac](https://content.bmkg.go.id/wp-content/uploads/Almanak_2027.pdf#page=14). Check the Islamic dates against Kemenag determinations when announced. Add each new year's movable dates and tests together. Until then only the fixed dates trigger automatically in unlisted years. Previews work every year.
