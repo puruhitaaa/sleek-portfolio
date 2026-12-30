@@ -61,6 +61,7 @@ const ROUTES: &[(&str, &str)] = &[
     ("/api/projects/{id}", "DELETE, OPTIONS, PUT"),
     ("/api/projects/{id}/pin", "OPTIONS, PATCH"),
     ("/api/projects/{id}/publish", "OPTIONS, PATCH"),
+    ("/api/cloudinary/sign", "OPTIONS, POST"),
     ("/api/cloudinary/upload", "OPTIONS, POST"),
     ("/api/cloudinary/delete", "OPTIONS, POST"),
     ("/api/spotify/now-playing", "GET, HEAD, OPTIONS"),
@@ -191,7 +192,7 @@ async fn handle(
     .await
     .map(Json)
     .into_response();
-    if path == "/api/chat"
+    if matches!(path, "/api/chat" | "/api/cloudinary/sign")
         || method == "GET"
             && matches!(
                 path,
@@ -254,7 +255,8 @@ async fn process(app: &App, method: &str, path: &str, id: &str, req: Request) ->
             ("guestbook", "POST") => ("guestbook:create", 5),
             ("guestbook", "PUT") => ("guestbook:update", 10),
             ("guestbook", _) => ("guestbook:delete", 20),
-            ("bio", _) | ("cloudinary", _) if !path.ends_with("/delete") => (path, 20),
+            ("cloudinary", _) if !path.ends_with("/delete") => ("/api/cloudinary/upload", 20),
+            ("bio", _) => (path, 20),
             _ => (resource, 30),
         };
         let subject = if user.id.is_empty() {

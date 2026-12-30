@@ -27,7 +27,7 @@ const env = {
   ...process.env,
   NODE_ENV: preview ? "production" : "development",
 };
-const api = spawn(binary, [], { env, stdio: "inherit" });
+const api = spawn(binary, [], { env: { ...env, PORT: "" }, stdio: "inherit" });
 const node = execFileSync("node", ["-p", "process.execPath"], {
   encoding: "utf8",
 }).trim();

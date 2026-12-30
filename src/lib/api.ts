@@ -1,3 +1,4 @@
+import { validateBase64Image } from "./image-validation";
 import type { AllowedCloudinaryFolder } from "@/lib/security";
 
 export interface ApiErrorPayload {
@@ -97,6 +98,8 @@ export interface SuccessDto {
 
 export const getBaseUrl = () => {
   if (typeof window !== "undefined") return "";
+  if (process.env.PORTFOLIO_INTERNAL_URL)
+    return process.env.PORTFOLIO_INTERNAL_URL.replace(/\/$/, "");
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return `http://localhost:${process.env.PORT ?? 3000}`;
 };
@@ -178,6 +181,70 @@ async function requestJson<T>(
       status: 0,
     };
   }
+}
+
+async function uploadImage(body: {
+  image: string;
+  folder: AllowedCloudinaryFolder;
+}): Promise<ApiResult<UploadedImageDto>> {
+  // Leave room for the JSON envelope below Vercel's 4.5 MB request limit.
+  if (body.image.length <= 4_000_000) {
+    return requestJson<UploadedImageDto>("/api/cloudinary/upload", {
+      method: "POST",
+      body,
+    });
+  }
+  const failure = (
+    status: number,
+    message: string,
+  ): ApiResult<UploadedImageDto> => ({
+    data: null,
+    status,
+    error: { status, value: { message } },
+  });
+  const checked = validateBase64Image(body.image);
+  if (!checked.valid) return failure(400, checked.error);
+  const signed = await requestJson<{
+    cloud: string;
+    fields: Record<string, string>;
+  }>("/api/cloudinary/sign", {
+    method: "POST",
+    body: { folder: body.folder, bytes: checked.byteLength },
+  });
+  if (signed.error) return signed;
+  const { cloud, fields } = signed.data;
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  form.append("file", body.image.trim());
+  try {
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloud)}/image/upload`,
+      {
+        method: "POST",
+        body: form,
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(60000),
+      },
+    );
+    if (res.ok) {
+      const file = (await res.json()) as UploadedImageDto & { bytes: number };
+      if (
+        file.public_id === `${body.folder}/${fields.public_id}` &&
+        file.bytes === checked.byteLength &&
+        file.secure_url.startsWith("https://res.cloudinary.com/")
+      ) {
+        return {
+          data: { public_id: file.public_id, secure_url: file.secure_url },
+          status: 200,
+          error: null,
+        };
+      }
+    }
+  } catch {
+    return failure(502, "Could not reach Cloudinary");
+  }
+  return failure(502, "Failed to upload image");
 }
 
 const guestbookApi = Object.assign(
@@ -383,11 +450,7 @@ export const api = {
   projects: projectsApi,
   cloudinary: {
     upload: {
-      post: (body: { image: string; folder: AllowedCloudinaryFolder }) =>
-        requestJson<UploadedImageDto>("/api/cloudinary/upload", {
-          method: "POST",
-          body,
-        }),
+      post: uploadImage,
     },
     delete: {
       post: (body: { publicId: string }) =>

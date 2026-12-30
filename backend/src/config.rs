@@ -81,6 +81,13 @@ impl Config {
         if mode == "production" && origins.is_empty() {
             return Err("Set allowed site origins".into());
         }
+        if get("VERCEL_ENV") == "preview" {
+            for key in ["VERCEL_URL", "VERCEL_BRANCH_URL"] {
+                if let Some(url) = origin(&format!("https://{}", get(key))) {
+                    origins.insert(url);
+                }
+            }
+        }
         let hosts = get("TURNSTILE_HOSTNAMES")
             .split(',')
             .map(|h| h.trim().to_lowercase())
@@ -104,10 +111,18 @@ impl Config {
                 .filter(|n| (1..=max).contains(n))
                 .unwrap_or(d)
         });
-        let bind = vars
-            .get("RUST_BIND")
-            .cloned()
-            .unwrap_or_else(|| "127.0.0.1:3001".into());
+        let bind = match (get("RUST_BIND"), get("PORT")) {
+            (explicit, _) if !explicit.is_empty() => explicit,
+            (_, port) if !port.is_empty() => {
+                let port = port
+                    .parse::<u16>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or("Invalid PORT")?;
+                format!("0.0.0.0:{port}")
+            }
+            _ => "127.0.0.1:3001".into(),
+        };
         Ok(Self {
             database,
             mode,

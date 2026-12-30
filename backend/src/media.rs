@@ -28,6 +28,9 @@ pub async fn handle(app: &App, i: &Input<'_>) -> Result {
         return cloud(app, i.field("publicId"), None, 15).await;
     }
     let (folder, image) = (i.field("folder"), i.field("image"));
+    if i.path.ends_with("/sign") {
+        return sign_upload(&app.cfg, folder, i.body["bytes"].as_u64().unwrap_or(0));
+    }
     if !matches!(folder, "projects" | "posts" | "profile")
         || image.is_empty()
         || image.len() > 7500000
@@ -36,6 +39,37 @@ pub async fn handle(app: &App, i: &Input<'_>) -> Result {
     }
     validate(image)?;
     cloud(app, folder, Some(image), 15).await
+}
+// Large uploads bypass the function body limit. Sign only server-selected
+// parameters and bind the signature to a new asset that cannot be overwritten.
+fn sign_upload(cfg: &Config, folder: &str, bytes: u64) -> Result {
+    if !matches!(folder, "projects" | "posts" | "profile")
+        || !(1..=5 * 1024 * 1024).contains(&bytes)
+    {
+        return Err(Error::bad("Invalid image upload payload"));
+    }
+    if cfg.cloud.is_empty() || cfg.key.is_empty() || cfg.cloud_secret.is_empty() {
+        return Err(Error::new(500, "Cloudinary is not configured"));
+    }
+    let mut fields = std::collections::BTreeMap::from([
+        ("allowed_formats", "gif,jpg,jpeg,png,webp".to_owned()),
+        ("folder", folder.to_owned()),
+        ("overwrite", "false".to_owned()),
+        ("public_id", cuid2::create_id()),
+        ("timestamp", chrono::Utc::now().timestamp().to_string()),
+    ]);
+    let params = fields
+        .iter()
+        .map(|(k, v)| format!("{k}={v}"))
+        .collect::<Vec<_>>()
+        .join("&");
+    let signature = format!(
+        "{:x}",
+        Sha1::digest(format!("{params}{}", cfg.cloud_secret))
+    );
+    fields.insert("signature", signature);
+    fields.insert("api_key", cfg.key.clone());
+    Ok(json!({"cloud":cfg.cloud,"fields":fields}))
 }
 async fn cloud(app: &App, value: &str, image: Option<&str>, timeout: u64) -> Result {
     let cfg = &app.cfg;

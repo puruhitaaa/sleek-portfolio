@@ -1,4 +1,8 @@
 import sanitizeHtml from "sanitize-html";
+export {
+  MAX_IMAGE_UPLOAD_BYTES,
+  validateBase64Image,
+} from "./image-validation";
 
 export const ALLOWED_CLOUDINARY_FOLDERS = [
   "projects",
@@ -12,16 +16,12 @@ export type AllowedCloudinaryFolder =
 export const CLOUDINARY_PUBLIC_ID_REGEX =
   /^(projects|posts|profile)\/[A-Za-z0-9_-]{1,128}$/;
 
-export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024;
-
 const TRUSTED_AVATAR_HOSTS = new Set([
   "res.cloudinary.com",
   "lh3.googleusercontent.com",
 ]);
 
 const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
-const BASE64_IMAGE_REGEX =
-  /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i;
 
 export function isSafeHttpUrl(value: string): boolean {
   if (typeof value !== "string") return false;
@@ -180,49 +180,6 @@ export function sanitizePostHtml(html: string): string {
       a: normalizeAnchorTag,
     },
   });
-}
-
-export function validateBase64Image(
-  input: string,
-  maxBytes: number = MAX_IMAGE_UPLOAD_BYTES,
-):
-  | { valid: true; mimeType: string; byteLength: number }
-  | { valid: false; error: string } {
-  if (typeof input !== "string") {
-    return { valid: false, error: "Invalid image payload" };
-  }
-
-  const trimmed = input.trim();
-  const match = BASE64_IMAGE_REGEX.exec(trimmed);
-  if (!match) {
-    return {
-      valid: false,
-      error: "Image must be a base64-encoded PNG, JPEG, WEBP, or GIF data URL",
-    };
-  }
-
-  const subtype = match[1]!.toLowerCase();
-  const payload = match[2]!;
-
-  if (payload.length === 0 || payload.length % 4 !== 0) {
-    return { valid: false, error: "Malformed base64 image encoding" };
-  }
-
-  const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
-  const byteLength = (payload.length / 4) * 3 - padding;
-
-  if (byteLength <= 0 || byteLength > maxBytes) {
-    return {
-      valid: false,
-      error: `Image exceeds maximum allowed size of ${Math.floor(maxBytes / (1024 * 1024))}MB`,
-    };
-  }
-
-  return {
-    valid: true,
-    mimeType: `image/${subtype === "jpg" ? "jpeg" : subtype}`,
-    byteLength,
-  };
 }
 
 export function isValidCloudinaryPublicId(publicId: string): boolean {

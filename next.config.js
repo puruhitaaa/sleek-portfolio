@@ -29,8 +29,8 @@ const contentSecurityPolicy = [
   "font-src 'self' data:",
   "frame-src 'self' https://challenges.cloudflare.com",
   isProd
-    ? "connect-src 'self' blob: https://challenges.cloudflare.com"
-    : "connect-src 'self' blob: ws: wss: https://challenges.cloudflare.com",
+    ? "connect-src 'self' blob: https://challenges.cloudflare.com https://api.cloudinary.com"
+    : "connect-src 'self' blob: ws: wss: https://challenges.cloudflare.com https://api.cloudinary.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",
@@ -65,6 +65,7 @@ const config = {
   },
   reactCompiler: true,
   async rewrites() {
+    if (process.env.VERCEL === "1") return [];
     // Match the Next auth and MCP routes before the Rust namespace.
     return {
       fallback: [
