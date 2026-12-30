@@ -4,7 +4,9 @@ The [root README](../../README.md) covers local setup. The [route inventory](rou
 
 ## Request path and ownership
 
-Next.js serves the browser, Better Auth and MCP. Its [fallback rewrite](../../next.config.js) forwards remaining `/api/*` requests to the private Axum service. Keep the browser and SSR URLs on the public site origin. The Next build reads `RUST_API_ORIGIN`, defaulting to `http://127.0.0.1:3001`. Rebuild Next when this destination changes. Loopback works only when the two processes share a network namespace.
+The [Vercel Services configuration](../../vercel.json) builds Next.js from the repository root and the Axum container from [backend](../../backend). One deployment serves both on the same origin. Ordered rewrites preserve the request path. Better Auth at `/api/auth/*` and MCP at `/api/mcp` go to Next before the other `/api/*` requests go to Rust. All other paths use Next. The database readiness probe `/_ready` stays internal. Server-side API calls can use the injected `PORTFOLIO_INTERNAL_URL` binding. Browsers always use the site origin for portfolio requests.
+
+Outside Vercel the [Next fallback rewrite](../../next.config.js) reads `RUST_API_ORIGIN` at build time, defaulting to `http://127.0.0.1:3001`. Rebuild Next if the standalone destination changes.
 
 | Location under [backend/src](../../backend/src) | Responsibility |
 | --- | --- |
@@ -19,12 +21,20 @@ Drizzle remains the only migration owner. Rust and TypeScript share the existing
 
 ## Hosting checklist
 
-1. Build with `bun run api:build` or `docker build --build-arg BUILD_ID=<revision> -t portfolio-api backend` using the actual revision. Run `portfolio-api` with `NODE_ENV=production` and the required secrets. The executable binds `RUST_BIND` on loopback by default. The container listens on all interfaces on port 3001, so restrict network access to the site and internal probes.
+1. Use the existing Vercel project with its root at the repository root. [Services](https://vercel.com/docs/services) is in beta. Leave `RUST_API_ORIGIN`, `PORTFOLIO_INTERNAL_URL`, `RUST_BIND` and `PORT` unset in project settings. The container listens on all interfaces on port 80 by default and honors a platform port override. Check both service builds in the deployment log. For standalone hosting, use `bun run api:build` and set `NODE_ENV=production` or run `docker build -t portfolio-api backend` and map the container port to loopback.
 2. Set the four site and auth URLs to trusted origins. Review all four even in production because Rust includes them all in its allowlist alongside `CORS_ALLOWED_ORIGINS`. Use production Turnstile hostnames. Set `TRUSTED_PROXY_PROVIDER` explicitly on both services. Use `none` without a trusted edge. With Vercel or Cloudflare, verify the edge overwrites caller-supplied client IP headers and prevent direct access around it.
 3. Budget five PostgreSQL connections per Rust process in addition to Next and MCP. `PGX_SIMPLE_PROTOCOL=true` or `pgbouncer=true` disables SQLx statement caching. SQLx still uses bound parameters and the extended protocol. Check the actual pooler's prepared statement and UTC startup parameter support before routing traffic. Restarting a replica clears its music cache and local limits. PostgreSQL chat quotas and the sync outbox persist.
-4. Forward cookies, origin, query strings, request bodies, response status and cache headers unchanged. Allow an 8 MiB upload envelope for a 5 MiB file encoded as JSON. Rust limits body reads to 30 seconds. Check provider latency and retry paths against the host's total request timeout. Avoid automatic retries of writes.
+4. Forward cookies, origin, query strings, request bodies, response status and cache headers unchanged. See the upload flow below for Vercel's body limit. Rust limits body reads to 30 seconds. Check provider latency and retry paths against the host's total request timeout. Avoid automatic retries of writes.
 5. Check private `GET /_ready` for 204 with working database access or 503 on failure. Public `GET /api/health` reports `runtime` as `rust` and `build` instead of `goVersion`. It does not probe PostgreSQL. Use `x-request-id` to correlate responses with JSON logs. Watch errors, latency, throttling and pending sync rows. Drain traffic before SIGTERM on Unix.
 6. Keep the prior working Go deployment and its matching Next build available. Verify authenticated reads, uploads, OAuth callbacks, chat and sync on staging with real provider settings. Follow the [release checks](implementation-plan.md#release--traffic-transfer-and-rollback) before switching traffic. To roll back, restore the previous site and API together, then check session continuity and outstanding sync rows. Preserve database writes and avoid replaying mutations.
+
+## Image uploads
+
+Vercel Functions have a [default 4.5 MB request limit](https://vercel.com/docs/functions/limitations#request-body-size). The shared browser client sends data URLs of up to 4,000,000 characters to the existing `POST /api/cloudinary/upload` endpoint. The standalone endpoint still accepts an 8 MiB JSON envelope. MCP keeps its existing 2.5 MiB decoded cap.
+
+For larger data URLs the browser validates the format and decoded length up to 5 MiB. It sends only the folder and size to `POST /api/cloudinary/sign`. The API checks origin, admin session, shared upload quota, folder and declared size. It signs fixed image formats, a generated public ID, overwrite protection and a timestamp. The browser posts the data URL directly to Cloudinary without site cookies and verifies the returned byte count, asset ID and URL. The API secret stays on the server.
+
+The signed upload does not bind file bytes. For an account-level hard limit independent of the admin client, enforce size limits with Cloudinary as well. API consumers sending large images through Vercel must use the signing flow. The [browser suite](../../tests/parity/site.mts) checks signature fields, negative cases and a 5 MiB project image with a simulated Cloudinary response.
 
 ## Reproducing verification
 
@@ -32,6 +42,6 @@ Use the [workflow](../../.github/workflows/backend.yml) for exact commands and s
 
 [The saved reference](../../tests/parity/reference.json) records normalized Go responses. Generated IDs, times, tokens and runtime metadata require separate checks. Review contract changes before changing this fixture. The ignored Rust parity server is started by the Bun runner, which supplies local provider doubles. The simulated CV sync 500 exercises retry handling.
 
-Local verification on Windows used PostgreSQL 19, Rust 1.101.0 and Edge. A clean copy without Go passed the frozen install, six Drizzle migrations, web checks and build, 38 Bun tests, Rust formatting, Clippy, 19 Rust tests and a release build. The suite passed 179 HTTP checks across 29 operations with 44 provider calls to test doubles. It also exercised concurrent reads and writes, two API processes, session revocation, quota rollover and outbox retries across Rust and MCP. Browser checks covered a seeded Better Auth session, SSR visibility, guestbook, rich-text post, log and project forms, upload and MCP access. A separate release preview checked readiness, health, posts, auth, unauthenticated MCP and unknown routes.
+Local verification on Windows used PostgreSQL 19, Rust 1.101.0 and Edge. The migration was tested without Go. Checks passed for the frozen install, six Drizzle migrations, web checks and build, 38 Bun tests, Rust formatting, Clippy, 20 Rust tests and a release build. The suite passed 179 HTTP checks across 29 operations with 43 server-side provider calls to test doubles. It also exercised concurrent reads and writes, two API processes, session revocation, quota rollover and outbox retries across Rust and MCP. Browser checks covered a seeded Better Auth session, SSR visibility, guestbook, rich-text post, log and project forms, upload and MCP access. A separate release preview checked readiness, health, posts, auth, unauthenticated MCP and unknown routes.
 
-The local runs do not verify live OAuth or provider credentials, the container build, hosted CI, production proxy behavior or capacity. The repository has no production traffic switch. Deployment and rollback remain operator actions.
+The local runs do not verify live OAuth or provider credentials, production proxy behavior or capacity. With Git integration enabled, merging to the production branch can publish both services automatically.

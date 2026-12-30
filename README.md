@@ -4,7 +4,7 @@
 
 # Sleek Portfolio
 
-Next.js serves the portfolio, Better Auth and MCP. A private Rust process handles the [29 portfolio operations](docs/rust-migration/routes.csv). Both processes use PostgreSQL. Drizzle owns the schema and migrations.
+Next.js serves the portfolio, Better Auth and MCP. Rust handles the [29 portfolio operations](docs/rust-migration/routes.csv) and signs large image uploads. Both processes use PostgreSQL. Drizzle owns the schema and migrations.
 
 ## Local development
 
@@ -31,7 +31,7 @@ The parity runner requires `TEST_DATABASE_URL` pointing to an **empty, disposabl
 
 ## Hosting
 
-Read the [Rust runtime and release notes](docs/rust-migration/runtime.md) before publishing. The Next build alone cannot serve the portfolio API. Build both artifacts, keep Rust private and route requests on the existing public origin. Production settings, provider credentials and cutover remain with the site operator.
+[Vercel Services](https://vercel.com/docs/services) (beta) builds Next.js and the Rust container in one project. Deploy the repository root with [vercel.json](vercel.json). Keep `RUST_BIND`, `RUST_API_ORIGIN`, `PORT` and `PORTFOLIO_INTERNAL_URL` unset in Vercel. The services share the existing project environment and roll back together. See the [runtime guide](docs/rust-migration/runtime.md) for routing, 5 MiB uploads, verification and standalone hosting.
 
 ## MCP Server (AI Coding Agents)
 

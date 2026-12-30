@@ -147,6 +147,29 @@ fn test_cfg() -> Config {
     .unwrap()
 }
 #[test]
+fn service_port_and_preview_origins() {
+    let mut vars = std::collections::HashMap::from([
+        ("DATABASE_URL".into(), "postgres://localhost/test".into()),
+        ("BETTER_AUTH_SECRET".into(), "x".repeat(32)),
+        ("CORS_ALLOWED_ORIGINS".into(), "https://site.test".into()),
+        ("VERCEL_ENV".into(), "preview".into()),
+        ("VERCEL_URL".into(), "preview.vercel.app".into()),
+        ("VERCEL_BRANCH_URL".into(), "branch.vercel.app".into()),
+        ("PORT".into(), "80".into()),
+    ]);
+    let cfg = Config::from_vars(&vars).unwrap();
+    assert_eq!(cfg.bind, "0.0.0.0:80");
+    assert!(cfg.origins.contains("https://preview.vercel.app"));
+    assert!(cfg.origins.contains("https://branch.vercel.app"));
+    vars.insert("VERCEL_ENV".into(), "production".into());
+    assert_eq!(Config::from_vars(&vars).unwrap().origins.len(), 1);
+    vars.insert("PORT".into(), "0".into());
+    assert!(Config::from_vars(&vars).is_err());
+    vars.insert("RUST_BIND".into(), "127.0.0.1:3001".into());
+    assert_eq!(Config::from_vars(&vars).unwrap().bind, "127.0.0.1:3001");
+}
+
+#[test]
 fn config_inference() {
     let mut vars = std::collections::HashMap::from([
         ("DATABASE_URL".into(), "postgres://localhost/test".into()),
