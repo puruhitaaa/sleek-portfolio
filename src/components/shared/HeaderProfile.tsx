@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/shared/PortfolioImage";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth-client";
@@ -199,13 +199,12 @@ export default function HeaderProfile() {
               aria-label="Upload profile photo"
               className="group relative h-14 w-14 overflow-hidden rounded-full border border-input bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             >
-              <Image
+              <PortfolioImage
                 src={avatarDraft || DEFAULT_AVATAR}
                 alt={nameDraft || "Profile avatar"}
                 fill
                 sizes="56px"
                 className="object-cover"
-                unoptimized={avatarDraft.startsWith("http")}
               />
               <span className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {isUploadingImage ? (
@@ -271,14 +270,13 @@ export default function HeaderProfile() {
     <div className="group flex flex-wrap items-center gap-3">
       <div className="flex min-w-0 items-center gap-2 sm:gap-4">
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-muted sm:h-16 sm:w-16">
-          <Image
+          <PortfolioImage
             src={displayAvatar}
             alt={displayName}
             fill
             sizes="(min-width: 640px) 64px, 40px"
             priority
             className="rounded-full object-cover transition-all duration-300 [@media(hover:hover)]:grayscale [@media(hover:hover)]:group-hover:grayscale-0"
-            unoptimized={displayAvatar.startsWith("http")}
           />
         </div>
         <div className="min-w-0 break-words">

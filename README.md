@@ -26,6 +26,7 @@ Install Node.js, Bun, PostgreSQL and Rust via rustup. The backend pins Rust in [
 | `bun run api:fmt`, `bun run api:lint`, `bun run api:test` | Rust format check, Clippy and Rust tests |
 | `bun run api:parity` | Compare against the saved Go reference on a fresh migrated test database |
 | `bun run api:parity --site` | Run the same suite through a prebuilt Next site with browser, MCP and SSR checks |
+| `bun run test:images https://baiqueee.vercel.app` | Check real image requests and decoding on a public deployment at mobile and desktop widths. Requires Playwright Chromium or `TEST_BROWSER_PATH`. |
 
 The parity runner requires `TEST_DATABASE_URL` pointing to an **empty, disposable, migrated local database** whose name ends in `_test`. It writes synthetic records and refuses a populated database. Give each run a fresh database. For browser tests install Chromium with `bun x playwright install chromium` or set `TEST_BROWSER_PATH`. The browser build expects the four site URLs set to `http://localhost:3550` and the default Rust upstream. See [CI](.github/workflows/backend.yml) for the complete environment.
 

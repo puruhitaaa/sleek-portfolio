@@ -26,6 +26,7 @@
     "api:lint": "cd backend && cargo clippy --locked --all-targets --all-features -- -D warnings",
     "api:test": "cd backend && cargo test --locked --all-targets",
     "api:parity": "bun tests/parity/run.mts",
+    "test:images": "bun tests/parity/images.mts",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "preview": "next build && bun scripts/site.mjs start",

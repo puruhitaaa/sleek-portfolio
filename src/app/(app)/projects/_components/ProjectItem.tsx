@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/shared/PortfolioImage";
 import { Eye, EyeOff, MoreHorizontal, Pencil, Pin } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -158,7 +158,7 @@ export function ProjectItem(project: ProjectItemProps) {
   return (
     <Card className="group overflow-hidden rounded-lg border-border bg-card text-card-foreground shadow-none">
       <div className="relative aspect-[2/1] w-full overflow-hidden border-b border-border bg-muted">
-        <Image
+        <PortfolioImage
           src={image}
           alt={name}
           fill
