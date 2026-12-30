@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/shared/PortfolioImage";
 import { Music, RefreshCw } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
@@ -121,7 +121,7 @@ function SpotifyWidget() {
           </div>
 
           {showImage && imageUrl ? (
-            <Image
+            <PortfolioImage
               src={imageUrl}
               alt={trackLabel || "Album cover"}
               sizes="64px"

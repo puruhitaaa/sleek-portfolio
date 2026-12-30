@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import Image from "next/image";
+import { PortfolioImage } from "@/components/shared/PortfolioImage";
 import { MoreHorizontal, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -75,7 +75,7 @@ export function CommentItem({
     <article className="py-5">
       <div className="mb-2.5 flex items-center gap-3">
         {user?.image ? (
-          <Image
+            <PortfolioImage
             src={user.image}
             alt={displayName}
             width={32}

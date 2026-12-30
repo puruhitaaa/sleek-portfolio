@@ -84,6 +84,11 @@ export async function checkSite(
     const page = await browser.newPage();
     page.setDefaultTimeout(9000);
     const errors: string[] = [];
+    const optimizerRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/_next/image")
+        optimizerRequests.push(request.url());
+    });
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     const png = Buffer.from(
@@ -142,15 +147,23 @@ export async function checkSite(
           Number(route.request().headers()["content-length"] ?? 0) <= 4_500_000,
         );
       }
-      if (url.startsWith(base + "/_next/image?"))
+      // The fake provider has no CDN. Redirect only its synthetic originals
+      // to an actual image served by the production Next build.
+      if (
+        url.startsWith("https://res.cloudinary.com/test/image/upload/projects/")
+      )
         return route.fulfill({
-          status: 200,
-          contentType: "image/png",
-          body: png,
+          status: 302,
+          headers: { location: base + "/assets/images/home-pic.webp" },
         });
       return url.startsWith(base + "/") ? route.continue() : route.abort();
     });
     await page.goto(base + "/posts/" + id);
+    const avatar = page
+      .locator('img[src="/assets/images/home-pic.webp"]')
+      .first();
+    await avatar.waitFor();
+    await avatar.evaluate((img: HTMLImageElement) => img.decode());
     assert.ok(
       !(await page.locator("body").innerText()).includes("private post"),
     );
@@ -217,6 +230,11 @@ export async function checkSite(
           .getByText("Browser project", { exact: true })
           .first()
           .waitFor();
+        const cover = page
+          .getByAltText("Browser project", { exact: true })
+          .first();
+        await cover.scrollIntoViewIfNeeded();
+        await cover.evaluate((img: HTMLImageElement) => img.decode());
       }
       if (section === "guestbook") {
         await button("Add guestbook comment").click();
@@ -242,6 +260,7 @@ export async function checkSite(
       .waitFor();
     assert.equal(await button("Add guestbook comment").count(), 0);
     assert.deepEqual(errors, []);
+    assert.deepEqual(optimizerRequests, []);
     console.log(
       "Next production build: authenticated Better Auth session, MCP read/write, upload, SSR and browser navigation passed",
     );
