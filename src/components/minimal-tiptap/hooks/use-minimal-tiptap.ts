@@ -58,7 +58,7 @@ const createExtensions = (placeholder: string, isEditable = true) => [
         // Convert file to base64
         const base64Image = await fileToBase64(file);
 
-        // Upload to Cloudinary using our Go API route
+        // Upload through the same-origin Cloudinary endpoint.
         const { data: res, error } = await api.cloudinary.upload.post({
           image: base64Image,
           folder: "posts",

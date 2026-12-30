@@ -4,108 +4,34 @@
 
 # Sleek Portfolio
 
-A sleek, full-stack portfolio application built with Next.js 16.5 (with native Go API Route Handlers), Drizzle ORM, PostgreSQL, and Better Auth.
+Next.js serves the portfolio, Better Auth and MCP. Rust handles the [29 portfolio operations](docs/rust-migration/routes.csv) and signs large image uploads. Both processes use PostgreSQL. Drizzle owns the schema and migrations.
 
-## Prerequisites
+## Local development
 
-- Node.js 20+ or Bun
-- Go 1.24+ (used by Next.js `experimental.goRoutes` to compile `src/app/api/[[...slug]]/route.go` into a single backend binary)
-- PostgreSQL database
-- Cloudinary account (for image uploads)
-- Google OAuth credentials (for authentication)
-- ListenBrainz account/username (for music integration)
-- Gemini API key & Cloudflare Turnstile keys (optional, for the portfolio chatbot)
+Install Node.js, Bun, PostgreSQL and Rust via rustup. The backend pins Rust in [rust-toolchain.toml](backend/rust-toolchain.toml). The CI environment uses Node 24 and Bun 1.4.4.
 
-## Getting Started
+1. Run `bun install --frozen-lockfile`.
+2. Copy `.env.example` to `.env`. Use the same database and Better Auth secret for both processes. For local work set the four frontend and auth URLs to `http://localhost:3000`. Generate a random secret of at least 32 characters. Configure Google OAuth, Cloudinary and ListenBrainz. Chat also needs Gemini and Turnstile credentials and allowed hostnames. Use `TRUSTED_PROXY_PROVIDER=none` when there is no trusted edge.
+3. Run `bun run db:migrate` against a local PostgreSQL database.
+4. Run `bun run dev`. Open [localhost:3000](http://localhost:3000). The launcher builds Rust and starts both processes. Restart after backend or environment changes. For separate terminals use `bun run api:dev` and `bun run dev:web`.
 
-1. Clone the repository:
+## Build and test
 
-```bash
-git clone <repository-url>
-cd sleek-portfolio
-```
+| Command | Purpose |
+|---|---|
+| `bun run build` and `bun run api:build` | Build Next and the locked Rust release separately |
+| `bun run preview` | Build and start both locally in production mode |
+| `bun run start` | Start only the prebuilt Next application |
+| `bun run check` and `bun test` | ESLint, type checks and TypeScript tests |
+| `bun run api:fmt`, `bun run api:lint`, `bun run api:test` | Rust format check, Clippy and Rust tests |
+| `bun run api:parity` | Compare against the saved Go reference on a fresh migrated test database |
+| `bun run api:parity --site` | Run the same suite through a prebuilt Next site with browser, MCP and SSR checks |
 
-2. Install JavaScript and Go dependencies:
+The parity runner requires `TEST_DATABASE_URL` pointing to an **empty, disposable, migrated local database** whose name ends in `_test`. It writes synthetic records and refuses a populated database. Give each run a fresh database. For browser tests install Chromium with `bun x playwright install chromium` or set `TEST_BROWSER_PATH`. The browser build expects the four site URLs set to `http://localhost:3550` and the default Rust upstream. See [CI](.github/workflows/backend.yml) for the complete environment.
 
-```bash
-bun install
-go mod download
-```
+## Hosting
 
-3. Set up environment variables:
-
-   - Copy the `.env.example` file to create a new `.env` file:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   - Fill in the following environment variables in your `.env` file:
-
-   ```plaintext
-   # Database
-   DATABASE_URL=postgresql://your-connection-string
-
-   # Better Auth
-   BETTER_AUTH_URL_DEVELOPMENT=http://localhost:3000
-   BETTER_AUTH_URL_PRODUCTION=your-production-url
-   BETTER_AUTH_SECRET=your-secret-key
-
-   # Frontend API URL
-   NEXT_PUBLIC_FRONTEND_API_URL_DEVELOPMENT=http://localhost:3000
-   NEXT_PUBLIC_FRONTEND_API_URL_PRODUCTION=your-production-url
-
-   # ListenBrainz (for music integration; token is optional)
-   LISTENBRAINZ_USERNAME=your-listenbrainz-username
-   LISTENBRAINZ_TOKEN=your-listenbrainz-user-token
-
-   # Google OAuth
-   GOOGLE_CLIENT_ID=your-google-client-id
-   GOOGLE_CLIENT_SECRET=your-google-client-secret
-
-   # Cloudinary (for image uploads)
-   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
-   NEXT_PUBLIC_CLOUDINARY_API_KEY=your-api-key
-   CLOUDINARY_API_SECRET=your-api-secret
-   CLOUDINARY_URL=your-cloudinary-url
-   ```
-
-4. Set up the database:
-
-```bash
-# Generate the database schema
-npm run db:generate
-
-# Push the schema to your database
-npm run db:push
-```
-
-5. Start the development server:
-
-```bash
-npm run dev
-```
-
-The application will be available at `http://localhost:3000`.
-
-## Available Scripts
-
-- `bun run dev` - Start the development server with Turbopack
-- `bun run build` - Build the Next.js app and Go API route binary for production
-- `bun run start` - Start the production server
-- `bun run preview` - Build and preview the production build locally
-- `bun run check` - Run ESLint and TypeScript typechecking
-- `bun run go:test` - Run Go backend unit and handler tests with `-race`
-- `bun run go:vet` - Run `go vet` on shared Go packages
-- `bun test` - Run TypeScript unit tests (security, pagination, MCP)
-- `bun run lint` - Run ESLint
-- `bun run lint:fix` - Run ESLint and fix issues
-- `bun run format:check` - Check code formatting
-- `bun run format:write` - Format code
-- `bun run typecheck` - Check TypeScript types
-- `bun run db:generate` - Generate database schema
-- `bun run db:push` - Push schema to database
-- `bun run db:studio` - Open Drizzle Studio for database management
+[Vercel Services](https://vercel.com/docs/services) (beta) builds Next.js and the Rust container in one project. Deploy the repository root with [vercel.json](vercel.json). Keep `RUST_BIND`, `RUST_API_ORIGIN`, `PORT` and `PORTFOLIO_INTERNAL_URL` unset in Vercel. The services share the existing project environment and roll back together. See the [runtime guide](docs/rust-migration/runtime.md) for routing, 5 MiB uploads, verification and standalone hosting.
 
 ## MCP Server (AI Coding Agents)
 
@@ -145,8 +71,8 @@ When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails clos
 
 ## Tech Stack
 
-- [Next.js](https://nextjs.org) - React framework with experimental Go Route Handlers (`route.go`)
-- [Go](https://go.dev) & [pgx](https://github.com/jackc/pgx) - Native compiled API backend (`internal/` + `src/app/api/[[...slug]]/route.go`)
+- [Next.js](https://nextjs.org) for pages and TypeScript routes
+- [Rust](https://www.rust-lang.org) with Axum, Tokio, SQLx and reqwest for the portfolio API
 - [Drizzle ORM](https://orm.drizzle.team) - Database schema, migrations, and SSR/MCP queries
 - [Better Auth](https://better-auth.js.org) - Authentication
 - [Tailwind CSS](https://tailwindcss.com) - Styling
@@ -156,7 +82,7 @@ When `MCP_API_KEY` is unset or shorter than 32 characters, `/api/mcp` fails clos
 
 ## Development Tools
 
-- Go (`go test -race`, `go vet`)
+- Cargo, rustfmt and Clippy
 - TypeScript
 - ESLint
 - Prettier
