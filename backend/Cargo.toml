@@ -1,0 +1,36 @@
+[package]
+name = "portfolio-api"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = "0.8"
+tower = {version="0.5", features=["util"]}
+tower-http = {version="0.6",features=["catch-panic"]}
+tokio = {version="1", features=["full"]}
+reqwest = {version="0.12", default-features=false, features=["rustls-tls","json"]}
+sqlx = {version="0.8",default-features=false,features=["runtime-tokio","tls-rustls-ring-webpki","postgres","json","chrono"]}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+chrono = {version="0.4",features=["serde"]}
+thiserror = "2"
+cuid2 = "0.1"
+ammonia = "4"
+scraper = "0.24"
+url = "2"
+percent-encoding = "2"
+unicode-normalization = "0.1"
+regex = "1"
+base64 = "0.22"
+hmac = "0.12"
+sha2 = "0.10"
+sha1 = "0.10"
+tracing = "0.1"
+tracing-subscriber = { version="0.3", features=["json","env-filter"] }
+
+[dev-dependencies]
+wiremock = "0.6"
+
+[profile.dev]
+debug = 0

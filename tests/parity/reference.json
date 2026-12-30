@@ -1,0 +1,2056 @@
+[
+  [
+    "GET",
+    "health",
+    200,
+    null,
+    "no-store",
+    {
+      "ok": true,
+      "env": "test",
+      "sanitized": "ok"
+    }
+  ],
+  [
+    "OPTIONS",
+    "health",
+    204,
+    "GET, HEAD, OPTIONS",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "health",
+    405,
+    "GET, HEAD, OPTIONS",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "health",
+    200,
+    null,
+    "no-store",
+    null
+  ],
+  [
+    "OPTIONS",
+    "bio",
+    204,
+    "GET, HEAD, OPTIONS, PUT",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "bio",
+    405,
+    "GET, HEAD, OPTIONS, PUT",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "bio",
+    200,
+    null,
+    null,
+    null
+  ],
+  [
+    "PUT",
+    "bio",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "guestbook",
+    204,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "guestbook",
+    405,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "guestbook",
+    200,
+    null,
+    null,
+    null
+  ],
+  [
+    "POST",
+    "guestbook",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "guestbook",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "guestbook/{id}",
+    204,
+    "DELETE, OPTIONS, PUT",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "guestbook/{id}",
+    405,
+    "DELETE, OPTIONS, PUT",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "PUT",
+    "guestbook/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "guestbook/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "DELETE",
+    "guestbook/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "DELETE",
+    "guestbook/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "logs",
+    204,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "logs",
+    405,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "logs",
+    200,
+    null,
+    "no-store",
+    null
+  ],
+  [
+    "POST",
+    "logs",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "logs",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "POST",
+    "logs",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "logs/{id}",
+    204,
+    "DELETE, OPTIONS, PUT",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "logs/{id}",
+    405,
+    "DELETE, OPTIONS, PUT",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "PUT",
+    "logs/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "logs/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PUT",
+    "logs/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "DELETE",
+    "logs/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "DELETE",
+    "logs/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "DELETE",
+    "logs/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "logs/{id}/publish",
+    204,
+    "OPTIONS, PATCH",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "logs/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "logs/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "logs/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PATCH",
+    "logs/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "posts",
+    204,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "posts",
+    405,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "posts",
+    200,
+    null,
+    "no-store",
+    null
+  ],
+  [
+    "POST",
+    "posts",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "posts",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "POST",
+    "posts",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "posts/{id}",
+    204,
+    "DELETE, GET, HEAD, OPTIONS, PUT",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "posts/{id}",
+    405,
+    "DELETE, GET, HEAD, OPTIONS, PUT",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "PUT",
+    "posts/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "posts/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PUT",
+    "posts/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "DELETE",
+    "posts/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "DELETE",
+    "posts/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "DELETE",
+    "posts/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "posts/{id}/pin",
+    204,
+    "OPTIONS, PATCH",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "posts/{id}/pin",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/pin",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/pin",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/pin",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "posts/{id}/publish",
+    204,
+    "OPTIONS, PATCH",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "projects",
+    204,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "projects",
+    405,
+    "GET, HEAD, OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "projects",
+    200,
+    null,
+    "no-store",
+    null
+  ],
+  [
+    "POST",
+    "projects",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "projects",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "POST",
+    "projects",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "projects/{id}",
+    204,
+    "DELETE, OPTIONS, PUT",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "projects/{id}",
+    405,
+    "DELETE, OPTIONS, PUT",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "PUT",
+    "projects/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "projects/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PUT",
+    "projects/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "DELETE",
+    "projects/{id}",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "DELETE",
+    "projects/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "DELETE",
+    "projects/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "projects/{id}/pin",
+    204,
+    "OPTIONS, PATCH",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "projects/{id}/pin",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/pin",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/pin",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/pin",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "projects/{id}/publish",
+    204,
+    "OPTIONS, PATCH",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "cloudinary/upload",
+    204,
+    "OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "cloudinary/upload",
+    405,
+    "OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/upload",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/upload",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/upload",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "cloudinary/delete",
+    204,
+    "OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "cloudinary/delete",
+    405,
+    "OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/delete",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/delete",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/delete",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: Untrusted origin"
+    }
+  ],
+  [
+    "OPTIONS",
+    "spotify/now-playing",
+    204,
+    "GET, HEAD, OPTIONS",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "spotify/now-playing",
+    405,
+    "GET, HEAD, OPTIONS",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "HEAD",
+    "spotify/now-playing",
+    200,
+    null,
+    null,
+    null
+  ],
+  [
+    "OPTIONS",
+    "chat",
+    204,
+    "OPTIONS, POST",
+    null,
+    null
+  ],
+  [
+    "PATCH",
+    "chat",
+    405,
+    "OPTIONS, POST",
+    null,
+    {
+      "message": "Method not allowed"
+    }
+  ],
+  [
+    "GET",
+    "unknown",
+    404,
+    null,
+    null,
+    {
+      "message": "Not found"
+    }
+  ],
+  [
+    "GET",
+    "posts/",
+    400,
+    null,
+    "no-store",
+    {
+      "message": "Invalid sort parameter"
+    }
+  ],
+  [
+    "GET",
+    "bio",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Baiq",
+      "role": "Student • Developer",
+      "avatar": "/assets/images/home-pic.webp",
+      "greeting": "Hello ~",
+      "content": "<p>I&#39;m a 22-year-old developer from Indonesia building full-stack web apps and clean interfaces. Most of my learning happens by shipping side projects and trying out new tools.</p><p>Outside of code, I spend a lot of time lifting at the gym and training for strength. Regular training keeps my routine steady both at and away from the desk.</p><p>When I&#39;m taking a break, I usually listen to phonk, rap, and melancholic tracks. I also build mobile experiments with React Native and play competitive matches in Marvel Rivals and CS2.</p>",
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    401,
+    null,
+    null,
+    {
+      "message": "Unauthorized"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    400,
+    null,
+    null,
+    {
+      "message": "Invalid avatar URL"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    400,
+    null,
+    null,
+    {
+      "message": "Invalid JSON request body"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "role": "Student • Developer",
+      "avatar": "/assets/images/home-pic.webp",
+      "greeting": "Hello ~",
+      "content": "<p>Hello</p>",
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PUT",
+    "bio",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "role": "Engineer",
+      "avatar": "/assets/images/home-pic.webp",
+      "greeting": "Hello ~",
+      "content": "<p>Hello</p>",
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "bio",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "role": "Engineer",
+      "avatar": "/assets/images/home-pic.webp",
+      "greeting": "Hello ~",
+      "content": "<p>Hello</p>",
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "POST",
+    "guestbook",
+    400,
+    null,
+    null,
+    {
+      "message": "Message contains profanity!"
+    }
+  ],
+  [
+    "POST",
+    "guestbook",
+    503,
+    null,
+    null,
+    {
+      "message": "Unable to verify message right now. Please try again."
+    }
+  ],
+  [
+    "POST",
+    "guestbook",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "userId": "member",
+      "content": "hi",
+      "createdAt": "<createdAt>"
+    }
+  ],
+  [
+    "PUT",
+    "guestbook/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: You are not the author of this comment"
+    }
+  ],
+  [
+    "PUT",
+    "guestbook/{id}",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "userId": "member",
+      "content": "edited",
+      "createdAt": "<createdAt>"
+    }
+  ],
+  [
+    "GET",
+    "guestbook",
+    200,
+    null,
+    null,
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "content": "edited",
+          "createdAt": "<createdAt>",
+          "user": {
+            "id": "<id>",
+            "name": "member",
+            "image": null
+          }
+        }
+      ]
+    }
+  ],
+  [
+    "DELETE",
+    "guestbook/{id}",
+    403,
+    null,
+    null,
+    {
+      "message": "Forbidden: You are not authorized to delete this comment"
+    }
+  ],
+  [
+    "DELETE",
+    "guestbook/{id}",
+    200,
+    null,
+    null,
+    {
+      "success": true
+    }
+  ],
+  [
+    "DELETE",
+    "guestbook/{id}",
+    404,
+    null,
+    null,
+    {
+      "message": "Comment not found"
+    }
+  ],
+  [
+    "POST",
+    "logs",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "news",
+      "content": "something",
+      "category": "work",
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "logs/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "news",
+      "content": "something",
+      "category": "work",
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PUT",
+    "logs/{id}",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "news",
+      "content": "something",
+      "category": "work",
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "logs",
+    200,
+    null,
+    "no-store",
+    {
+      "items": []
+    }
+  ],
+  [
+    "GET",
+    "logs",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "news",
+          "content": "something",
+          "category": "work",
+          "isPublished": false,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ]
+    }
+  ],
+  [
+    "GET",
+    "logs",
+    400,
+    null,
+    "no-store",
+    {
+      "message": "Invalid published parameter"
+    }
+  ],
+  [
+    "DELETE",
+    "logs/{id}",
+    200,
+    null,
+    null,
+    {
+      "success": true
+    }
+  ],
+  [
+    "DELETE",
+    "logs/{id}",
+    404,
+    null,
+    null,
+    {
+      "message": "Log not found"
+    }
+  ],
+  [
+    "POST",
+    "posts",
+    400,
+    null,
+    null,
+    {
+      "message": "Content cannot be empty"
+    }
+  ],
+  [
+    "POST",
+    "posts",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": false,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "posts/{id}",
+    200,
+    null,
+    "no-store",
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": false,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "HEAD",
+    "posts/{id}",
+    200,
+    null,
+    "no-store",
+    null
+  ],
+  [
+    "PATCH",
+    "posts/{id}/pin",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "posts/{id}",
+    404,
+    null,
+    "no-store",
+    {
+      "message": "Post not found"
+    }
+  ],
+  [
+    "GET",
+    "posts/{id}",
+    200,
+    null,
+    "no-store",
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PUT",
+    "posts/{id}",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "posts/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "title": "private post",
+      "content": "<p>Hello</p><img src=\"https://example.com/x\">",
+      "publishedAt": "<publishedAt>",
+      "isPinned": true,
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "d",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": true,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        },
+        {
+          "id": "<id>",
+          "title": "a",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": true,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ],
+      "nextCursor": "<nextCursor>"
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "e",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": false,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        },
+        {
+          "id": "<id>",
+          "title": "c",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": false,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ],
+      "nextCursor": "<nextCursor>"
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "b",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": null,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ]
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "a",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": true,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        },
+        {
+          "id": "<id>",
+          "title": "d",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": true,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ],
+      "nextCursor": "<nextCursor>"
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "b",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": null,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        },
+        {
+          "id": "<id>",
+          "title": "c",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": false,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ],
+      "nextCursor": "<nextCursor>"
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    200,
+    null,
+    "no-store",
+    {
+      "items": [
+        {
+          "id": "<id>",
+          "title": "e",
+          "content": "text",
+          "publishedAt": null,
+          "isPinned": false,
+          "isPublished": true,
+          "createdAt": "<createdAt>",
+          "updatedAt": "<updatedAt>"
+        }
+      ]
+    }
+  ],
+  [
+    "GET",
+    "posts",
+    400,
+    null,
+    "no-store",
+    {
+      "message": "Invalid limit parameter"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/upload",
+    400,
+    null,
+    null,
+    {
+      "message": "Invalid image upload payload"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/upload",
+    200,
+    null,
+    null,
+    {
+      "secure_url": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "public_id": "projects/demo"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/delete",
+    400,
+    null,
+    null,
+    {
+      "message": "Invalid image publicId"
+    }
+  ],
+  [
+    "POST",
+    "cloudinary/delete",
+    200,
+    null,
+    null,
+    {
+      "success": true
+    }
+  ],
+  [
+    "POST",
+    "projects",
+    400,
+    null,
+    null,
+    {
+      "message": "Image URL must use http or https protocol"
+    }
+  ],
+  [
+    "POST",
+    "projects",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "image": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "description": "Description",
+      "websiteLink": "https://example.com",
+      "githubLink": null,
+      "youtubeLink": null,
+      "isPinned": false,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PUT",
+    "projects/{id}",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "image": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "description": "Description",
+      "websiteLink": "https://example.com",
+      "githubLink": null,
+      "youtubeLink": null,
+      "isPinned": false,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/pin",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "image": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "description": "Description",
+      "websiteLink": "https://example.com",
+      "githubLink": null,
+      "youtubeLink": null,
+      "isPinned": true,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "image": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "description": "Description",
+      "websiteLink": "https://example.com",
+      "githubLink": null,
+      "youtubeLink": null,
+      "isPinned": true,
+      "isPublished": false,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "projects",
+    200,
+    null,
+    "no-store",
+    {
+      "items": []
+    }
+  ],
+  [
+    "PATCH",
+    "projects/{id}/publish",
+    200,
+    null,
+    null,
+    {
+      "id": "<id>",
+      "name": "Demo",
+      "image": "https://res.cloudinary.com/test/image/upload/projects/demo.jpg",
+      "description": "Description",
+      "websiteLink": "https://example.com",
+      "githubLink": null,
+      "youtubeLink": null,
+      "isPinned": true,
+      "isPublished": true,
+      "createdAt": "<createdAt>",
+      "updatedAt": "<updatedAt>"
+    }
+  ],
+  [
+    "GET",
+    "spotify/now-playing",
+    200,
+    null,
+    null,
+    {
+      "isPlaying": true,
+      "songName": "Song",
+      "artistName": "Artist",
+      "songURL": "https://example.com/song"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    413,
+    null,
+    "no-store",
+    {
+      "message": "Request payload too large."
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    400,
+    null,
+    "no-store",
+    {
+      "message": "Please enter a valid question."
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I can only answer straightforward questions about myself and my public portfolio.",
+      "refused": true,
+      "reason": "policy"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    403,
+    null,
+    "no-store",
+    {
+      "message": "Verification failed. Please try again."
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "Hey! Ask me about my bio, projects, posts, or logs.",
+      "refused": false,
+      "reason": "greeting"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I can only answer straightforward questions about myself and my public portfolio.",
+      "refused": true,
+      "reason": "policy"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I only answer questions about myself and what is published on this site. Try asking about my projects, posts, logs, or background.",
+      "refused": true,
+      "reason": "off_topic"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I only answer questions about myself and what is published on this site. Try asking about my projects, posts, logs, or background.",
+      "refused": true,
+      "reason": "off_topic"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    429,
+    null,
+    "no-store",
+    {
+      "message": "Chat is busy right now. Please try again shortly."
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I built https://example.com",
+      "refused": false,
+      "links": [
+        "https://example.com"
+      ],
+      "conversationToken": "<conversationToken>"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "I can only answer straightforward questions about myself and my public portfolio.",
+      "refused": true,
+      "reason": "policy"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "Hello",
+      "refused": false,
+      "conversationToken": "<conversationToken>"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "Hello",
+      "refused": false,
+      "conversationToken": "<conversationToken>"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    200,
+    null,
+    "no-store",
+    {
+      "reply": "Hello",
+      "refused": false,
+      "conversationToken": "<conversationToken>"
+    }
+  ],
+  [
+    "POST",
+    "chat",
+    429,
+    null,
+    "no-store",
+    {
+      "message": "Too many messages. Please try again later."
+    }
+  ],
+  [
+    "DELETE",
+    "posts/{id}",
+    200,
+    null,
+    null,
+    {
+      "success": true
+    }
+  ],
+  [
+    "DELETE",
+    "projects/{id}",
+    400,
+    null,
+    null,
+    {
+      "message": "Invalid JSON request body"
+    }
+  ],
+  [
+    "DELETE",
+    "projects/{id}",
+    200,
+    null,
+    null,
+    {
+      "success": true
+    }
+  ]
+]

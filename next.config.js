@@ -5,6 +5,19 @@
 import "./src/env.js";
 
 const isProd = process.env.NODE_ENV === "production";
+const backend = new URL(process.env.RUST_API_ORIGIN || "http://127.0.0.1:3001");
+if (
+  !["http:", "https:"].includes(backend.protocol) ||
+  backend.username ||
+  backend.password ||
+  backend.pathname !== "/" ||
+  backend.search ||
+  backend.hash
+) {
+  throw new Error(
+    "RUST_API_ORIGIN must be an HTTP(S) origin without credentials or a path",
+  );
+}
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -51,8 +64,13 @@ const config = {
     ],
   },
   reactCompiler: true,
-  experimental: {
-    goRoutes: true,
+  async rewrites() {
+    // Match the Next auth and MCP routes before the Rust namespace.
+    return {
+      fallback: [
+        { source: "/api/:path*", destination: `${backend.origin}/api/:path*` },
+      ],
+    };
   },
   async headers() {
     const securityHeaders = [
