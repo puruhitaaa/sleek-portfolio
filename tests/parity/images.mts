@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const baseURL = new URL(process.argv[2]!).origin;
+const preview = process.env.TEST_PREVIEW_URL;
+const baseURL = new URL(preview ?? process.argv[2]!).origin;
 const browser = await chromium.launch({
   executablePath: process.env.TEST_BROWSER_PATH,
 });
@@ -13,6 +14,8 @@ try {
       viewport: { width, height: 900 },
     });
     page.setDefaultTimeout(15000);
+    // Establish a preview cookie without passing credentials to image hosts.
+    if (preview) await page.request.get(preview);
     const failures = new Set<string>();
     page.on("request", (req) => {
       if (new URL(req.url()).pathname === "/_next/image")
@@ -24,6 +27,11 @@ try {
     });
     const projects = await page.request.get("/api/projects?limit=50");
     assert.equal(projects.status(), 200);
+    assert.match(
+      projects.headers()["content-type"] ?? "",
+      /application\/json/,
+      "Expected a public site or authenticated preview",
+    );
     const { items } = await projects.json();
     assert.ok(items.length, "Expected published projects");
     const posts = await page.request.get("/api/posts?limit=50");
@@ -37,12 +45,13 @@ try {
       "/",
       ...articles.map((p: { id: string }) => "/posts/" + p.id),
     ]) {
-      const api = path === "/" ? "bio" : path.slice(1);
-      const loaded = path.startsWith("/posts/")
-        ? null
-        : page.waitForResponse(
-            (res) => new URL(res.url()).pathname === "/api/" + api,
-          );
+      // Bio and post content can arrive in the server-rendered HTML.
+      const loaded =
+        path === "/projects" || path === "/guestbook"
+          ? page.waitForResponse(
+              (res) => new URL(res.url()).pathname === "/api" + path,
+            )
+          : null;
       const response = await page.goto(path);
       assert.equal(response?.status(), 200);
       if (loaded) assert.equal((await loaded).status(), 200);
